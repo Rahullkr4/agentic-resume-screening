@@ -1,66 +1,25 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Resume Screening Lab | Skills Dashboard</title>
-<meta name="description" content="Compare a resume PDF or a sample profile with a job description, privately in your browser.">
-<link rel="stylesheet" href="/assets/dashboard.css">
-<script type="module" src="/assets/dashboard.mjs"></script>
-</head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ResumeLab | Resume Screening & Analytics</title><meta name="description" content="Compare your resume with a job description, privately in your browser."><link rel="stylesheet" href="/assets/dashboard.css"><script type="module" src="/assets/dashboard.mjs"></script></head>
 <body>
-<header class="top"><div class="shell bar">
-  <a class="brand" href="/"><span class="mark" aria-hidden="true">R</span><span>Resume<span class="brand-accent">Lab</span></span></a>
-  <div class="header-links"><span class="privacy"><i></i> Browser-only analysis</span><a class="repo" href="https://github.com/Rahullkr4/agentic-resume-screening">GitHub ↗</a></div>
-</div></header>
-<main class="shell">
-  <section class="hero" aria-labelledby="title">
-    <div class="hero-text"><span class="eyebrow">01 / RESUME WORKSPACE</span>
-    <h1 id="title">See how your resume<br class="wide"> fits the role.</h1>
-    <p>Compare your resume with a job description. See which skills your resume mentions and which ones you may want to clarify.</p></div>
-    <div class="hero-card"><span class="eyebrow">QUICK START</span><strong>From PDF to skill breakdown</strong><ol><li>Choose a resume or sample</li><li>Add the job description</li><li>Review matched and missing mentions</li></ol></div>
-  </section>
-
-  <div class="workspace">
-    <form id="workspace-form" class="card input-card">
-      <div class="card-heading"><span class="step">01</span><div><h2>Comparison setup</h2><p>Choose two inputs to compare.</p></div></div>
-      <div class="mode" role="group" aria-label="Resume input mode">
-        <button id="sample-mode" type="button" aria-pressed="true">Try a sample</button>
-        <button id="pdf-mode" type="button" aria-pressed="false">Upload resume PDF</button>
-      </div>
-
-      <div id="sample-panel">
-        <label for="sample">Sample profile</label>
-        <select id="sample" disabled></select>
-        <div class="sample-resume"><span class="field-note">SYNTHETIC RESUME</span><p id="resume">Loading examples…</p></div>
-      </div>
-      <div id="pdf-panel" hidden>
-        <label class="drop" id="drop-zone" for="resume-file"><span class="upload-icon" aria-hidden="true">↑</span><strong>Choose a PDF or drop it here</strong><span>Text-based PDF · Up to 5 MB · 10 pages</span>
-        <input id="resume-file" type="file" accept=".pdf,application/pdf" aria-describedby="file-status"></label>
-        <div class="file-line"><p id="file-status" role="status">Files stay on this device.</p><button type="button" class="clear" id="clear-file" hidden>Remove</button></div>
-        <details id="preview" hidden><summary>Review or edit extracted text</summary><label class="sr-only" for="extracted">Extracted resume text</label><textarea id="extracted" maxlength="60000" rows="5"></textarea></details>
-      </div>
-
-      <div class="label-row"><label for="job">Job description</label><span id="job-count" aria-hidden="true"></span></div>
-      <textarea id="job" maxlength="20000" rows="5" placeholder="Paste the job requirements here…"></textarea>
-      <button type="submit" class="primary" id="run" disabled>Compare skills <span aria-hidden="true">→</span></button>
-      <p class="input-note">PDF and text are processed locally. They’re not sent to the server or saved by the app.</p>
-    </form>
-
-    <section class="card results" aria-labelledby="result-title">
-      <div class="card-heading"><span class="step">02</span><div><h2 id="result-title">Skills breakdown</h2><p>Coverage of supported keywords in this job description.</p></div></div>
-      <p id="announcement" class="sr-only" role="status"></p>
-      <div id="empty" class="empty"><span aria-hidden="true">▥</span><strong>Ready when you are</strong><p>Run a comparison to see your results here.</p></div>
-      <div id="result" hidden>
-        <div class="score"><div id="ring" class="ring"><strong id="coverage"></strong></div><div><h3>Keyword coverage</h3><p id="summary"></p></div></div>
-        <div class="stats"><div><span>Job skills</span><strong id="total"></strong></div><div><span>Matched</span><strong id="hits-count"></strong></div><div><span>Not mentioned</span><strong id="miss-count"></strong></div></div>
-        <div class="chip-group"><h3>Matched mentions</h3><ul id="hits" class="chips"></ul></div>
-        <div class="chip-group"><h3>Not mentioned</h3><ul id="misses" class="chips misses"></ul></div>
-        <details class="evidence"><summary>View matched wording</summary><ul id="evidence"></ul></details>
-      </div>
-      <div class="notice"><strong>How to read this</strong><p>A missing keyword doesn’t mean you lack the skill. This is a rule-based comparison, not an ATS score or a hiring recommendation.</p></div>
-    </section>
-  </div>
-</main>
-<footer class="shell footer"><span>ResumeLab / Portfolio Project</span><span>Built by Rahul Kumar Lohra</span></footer>
-</body>
-</html>
+<div id="landing">
+<header class="landing-nav"><div class="shell bar"><a class="brand" href="#home"><span class="mark">▤</span>Resume<span class="brand-accent">Lab</span></a><nav><a href="#features">Features</a><a href="#workflow">How It Works</a><a href="#about">About</a><a href="https://github.com/Rahullkr4/agentic-resume-screening">GitHub</a></nav><button class="primary compact" data-page="overview">Open dashboard →</button></div></header>
+<main id="home"><section class="shell hero"><div><span class="eyebrow">FREE · NO ACCOUNT · PRIVATE BY DESIGN</span><h1>Unlock Your Resume's <span class="brand-accent">Full Potential.</span></h1><p>ResumeLab compares your resume against a job description and shows exactly which supported skills match, which are missing, and where your skill gaps are.</p><div class="actions"><button class="primary compact" data-page="screen">Analyze My Resume →</button><button class="secondary" data-demo>Explore Demo</button></div><p class="small">Traceable keyword matching · In-browser PDF extraction · No resume uploads</p></div><div class="card hero-preview"><div class="preview-head">● ● ● <span>Dashboard Overview — fictional sample</span></div><div class="preview-rings"><div class="preview-ring"><strong id="preview-pct">—</strong><small>Keyword coverage</small></div><div class="preview-ring preview-donut"></div></div><p id="preview-summary">Loading sample analytics…</p><div id="preview-bars"></div><div class="legend">● Matched skills &nbsp; <span>● Not mentioned</span></div></div></section>
+<section id="features" class="landing-section"><div class="shell"><span class="eyebrow">FEATURES</span><h2>Screening, matching and insights — built on one auditable engine</h2><div class="feature-grid"><article class="card"><span class="feature-icon">▤</span><h3>Resume screening</h3><p>Drop a PDF, review extracted text and compare it against any job description.</p></article><article class="card"><span class="feature-icon">◎</span><h3>Traceable skill matching</h3><p>Supported skills and aliases power deterministic matching. See the exact wording.</p></article><article class="card"><span class="feature-icon">✧</span><h3>Actionable insights</h3><p>Explore category coverage, missing mentions and export a CSV report.</p></article><article class="card"><h3>Privacy first</h3><p>Resume text stays in your browser.</p></article><article class="card"><h3>Analytics dashboard</h3><p>Gauge, donut and category charts.</p></article><article class="card"><h3>Reports</h3><p>Download CSV or print to PDF.</p></article></div></div></section>
+<section id="workflow" class="landing-section tinted"><div class="shell"><span class="eyebrow">HOW IT WORKS</span><h2>From PDF to prioritized gaps in three steps</h2><div class="feature-grid"><article><span class="feature-icon">1</span><h3>Upload your resume</h3><p>Extract or paste text.</p></article><article><span class="feature-icon">2</span><h3>Paste the job description</h3><p>Identify supported requirements.</p></article><article><span class="feature-icon">3</span><h3>Get instant analytics</h3><p>Inspect matches and missing mentions.</p></article></div><div class="notice">Coverage = distinct supported job skills mentioned in your resume ÷ distinct supported job skills. Not an ATS score or hiring recommendation.</div></div></section>
+<section id="about" class="landing-section"><div class="shell about-grid"><div><span class="eyebrow">ABOUT</span><h2>A portfolio project in explainable matching</h2><p>Built by Rahul Kumar Lohra. ResumeLab uses deterministic matching and does not use LLMs or embeddings in scoring.</p><a class="secondary" href="https://github.com/Rahullkr4/agentic-resume-screening">View the source ↗</a></div><article class="card"><h3>What's under the hood</h3><p>✓ FastAPI · Python<br>✓ HTML, CSS and JavaScript<br>✓ Browser-based PDF.js extraction<br>✓ Alias-aware keyword matching</p></article></div></section></main><footer class="shell footer"><strong>ResumeLab</strong><span>Built by Rahul Kumar Lohra · Portfolio project</span></footer></div>
+<div id="app" hidden><aside class="sidebar"><a class="brand" href="#home" data-home><span class="mark">▤</span>Resume<span class="brand-accent">Lab</span></a><small>ANALYTICS &amp; SCREENING</small><nav><button data-page="overview">▦ &nbsp; Dashboard Overview</button><button data-page="screen">▤ &nbsp; Resume Screening</button><button data-page="gaps">◎ &nbsp; Skill Gap Analysis</button><button data-page="insights">✧ &nbsp; Resume Insights</button></nav><small>MANAGEMENT &amp; TOOLS</small><nav><button data-page="history">◷ &nbsp; Analysis History</button><button data-page="reports">▥ &nbsp; Reports</button><button data-page="help">ⓘ &nbsp; How It Works</button><button data-page="settings">⚙ &nbsp; Settings</button><button data-home>⌂ &nbsp; Home</button></nav><div class="side-footer"><strong>Rahul Kumar Lohra</strong><a href="https://github.com/Rahullkr4">GitHub profile ↗</a></div></aside>
+<div class="app-body"><header class="app-top"><strong id="page-title">Dashboard Overview</strong><div class="actions"><button class="primary compact" data-page="screen">＋ New analysis</button><button id="theme-toggle" class="secondary" aria-label="Toggle color theme">☾</button></div></header>
+<main class="app-content">
+<section id="screen-page" hidden><h2>Resume screening</h2><p class="muted">Your PDF is parsed and matched in your browser. Nothing is uploaded or stored.</p>
+<form id="workspace-form" class="screen-grid"><div class="card"><h3>1 · Your resume</h3><p class="muted">Upload a text-based PDF or paste resume text.</p><div class="mode"><button id="sample-mode" type="button" aria-pressed="true">Try a sample</button><button id="pdf-mode" type="button" aria-pressed="false">Upload / paste resume</button></div><div id="sample-panel"><label for="sample">Fictional sample profile</label><select id="sample" disabled></select><div class="sample-resume"><span class="field-note">SYNTHETIC RESUME</span><p id="resume">Loading examples…</p></div></div><div id="pdf-panel" hidden><label class="drop" id="drop-zone" for="resume-file"><span class="upload-icon">↑</span><strong>Drag &amp; drop your resume PDF</strong><span>Text-based PDF · Up to 5 MB · 10 pages</span><span class="secondary">Browse file</span><input id="resume-file" type="file" accept=".pdf,application/pdf" aria-describedby="file-status"></label><div class="file-line"><p id="file-status" role="status">Files stay on this device.</p><button type="button" class="clear" id="clear-file" hidden>Remove</button></div><details id="preview" open><summary>Extracted resume text (or paste here)</summary><label class="sr-only" for="extracted">Resume text</label><textarea id="extracted" maxlength="60000" rows="9" placeholder="Paste or edit your resume text here…"></textarea></details></div></div>
+<div class="card"><h3>2 · The job</h3><p class="muted">Paste the description you want to screen against.</p><div class="meta-grid"><label>Job title<input id="job-title" placeholder="e.g. Data Analyst"></label><label>Company (optional)<input id="company" placeholder="e.g. Northwind"></label></div><div class="label-row"><label for="job">Job description</label><span id="job-count"></span></div><textarea id="job" maxlength="20000" rows="10" placeholder="Paste the job requirements here…"></textarea><button type="submit" class="primary" id="run" disabled>✧ Analyze Resume</button><p class="input-note">Only supported skills and aliases are scored.</p></div></form><div class="notice">Tips: Image-only scans cannot be parsed; paste text instead. Only include requirements relevant to your comparison.</div></section>
+<section id="overview-page"><div class="section-title"><div><h2>Dashboard overview</h2><p class="muted" id="analysis-label">Run an analysis or explore a fictional demo.</p></div><button class="secondary" data-demo>▷ Explore demo</button></div><p id="announcement" class="sr-only" role="status"></p><div id="empty" class="empty"><span>◎</span><strong>No analysis yet</strong><p>Screen a resume against a job description to populate this dashboard.</p><div class="actions center"><button class="primary compact" data-page="screen">Analyze a resume</button><button class="secondary" data-demo>Explore demo</button></div></div>
+<div id="result" hidden><div class="kpis"><article class="card"><small>Keyword coverage</small><strong id="coverage"></strong></article><article class="card"><small>Required skills</small><strong id="total"></strong></article><article class="card"><small>Matched skills</small><strong id="hits-count"></strong></article><article class="card"><small>Not mentioned</small><strong id="miss-count"></strong></article></div><div class="chart-grid"><article class="card"><h3>Overall match</h3><div id="ring" class="ring"><strong id="gauge-value"></strong></div><p id="summary" class="muted"></p></article><article class="card"><h3>Skills distribution</h3><div id="donut" class="donut"></div><div class="legend">● Matched &nbsp; <span>● Not mentioned</span></div></article><article class="card"><h3>Category coverage</h3><div id="category-bars"></div></article></div><article class="card detail-card"><h3>Skills breakdown</h3><div class="chip-group"><h4>Matched mentions</h4><ul id="hits" class="chips"></ul></div><div class="chip-group"><h4>Not mentioned</h4><ul id="misses" class="chips misses"></ul></div><details class="evidence"><summary>View matched wording</summary><ul id="evidence"></ul></details></article></div><div class="notice">Keyword coverage does not measure proficiency, predict ATS results or recommend hiring decisions.</div></section>
+<section id="gaps-page" hidden><h2>Skill gap analysis</h2><p class="muted">Review supported job requirements and matching evidence.</p><article class="card"><label for="gap-filter">Filter by match status</label><select id="gap-filter"><option value="all">All skills</option><option value="matched">Matched</option><option value="missing">Not mentioned</option></select><div id="gap-table" class="table-wrap"></div></article></section>
+<section id="insights-page" hidden><h2>Resume insights</h2><article id="insight-content" class="card">Run an analysis first.</article></section>
+<section id="history-page" hidden><h2>Analysis history</h2><p class="muted">This session only. No resume text is persisted.</p><article class="card"><button class="secondary" id="clear-history">Clear history</button><div id="history-list">No analyses yet.</div></article></section>
+<section id="reports-page" hidden><h2>Reports</h2><article class="card"><h3>Export latest analysis</h3><p>Export the current skill breakdown as CSV or use your browser's print dialog to save the dashboard as PDF.</p><div class="actions"><button class="primary compact" id="csv" disabled>Download CSV</button><button class="secondary" id="print" disabled>Print / Save PDF</button></div></article></section>
+<section id="help-page" hidden><h2>How it works</h2><article class="card"><h3>Explainable matching</h3><p>Upload or paste a resume and add a job description. The browser checks both against the supported skill vocabulary and aliases. Coverage is matched distinct skills divided by distinct supported job skills. If there are no supported requirements, coverage is N/A.</p><p>Missing mentions do not prove a lack of skill. This is not an ATS score.</p></article></section>
+<section id="settings-page" hidden><h2>Settings</h2><article class="card"><h3>Appearance</h3><button class="secondary" id="settings-theme">Toggle light / dark mode</button><h3>Privacy</h3><p>Your resume and job description are processed locally. History is limited to this session.</p></article></section>
+</main><footer class="app-footer">ResumeLab — deterministic keyword screening. Built by Rahul Kumar Lohra.</footer></div></div></body></html>
