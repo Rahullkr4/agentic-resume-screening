@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resume Screening Lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101b27;color:#e9f2f9;font:16px/1.55 system-ui,sans-serif}main{max-width:920px;margin:auto;padding:48px 22px}small{color:#88ded1;font-weight:700;letter-spacing:.08em}h1{font-size:clamp(2rem,6vw,3.25rem);line-height:1.1;margin:10px 0}h2{font-size:1rem;margin:0 0 8px;color:#9eece0}p{margin:0 0 16px}.muted{color:#bdd0df}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.card{background:#192b3c;border:1px solid #35526a;border-radius:14px;padding:16px}label{display:block;margin:24px 0 5px;font-weight:700}select,button{font:inherit;border-radius:8px;padding:10px 14px}select{background:#192b3c;color:#fff;border:1px solid #69869c;margin-bottom:16px;max-width:100%}button{color:#102b32;background:#8be7d8;border:0;font-weight:750;cursor:pointer;margin:18px 0}button:disabled{opacity:.65}#result{min-height:28px}ul{padding-left:20px;margin-bottom:0}footer{margin-top:28px;color:#bdd0df}@media(max-width:600px){main{padding-top:28px}.grid{grid-template-columns:1fr}}
+</style></head>
+<body><main><small>PORTFOLIO DEMO · SYNTHETIC DATA</small>
+<h1>Resume Screening Lab</h1>
+<p class="muted">Compare a sample resume with a job description and see which skills are mentioned.</p>
+<label for="sample">Choose a sample</label><select id="sample" disabled></select>
+<div class="grid">
+<section class="card"><h2>Sample resume</h2><div id="resume"></div></section>
+<section class="card"><h2>Job description</h2><div id="job"></div></section>
+</div>
+<button id="run" disabled>Compare skills</button>
+<div id="result" aria-live="polite"></div>
+<footer>Rule-based demo. A missing keyword does not establish a skill gap. No hiring decisions or real resume uploads.</footer>
+</main><script>
+const el = id => document.getElementById(id);
+let cases = {};
+function pick(){
+  const sample = cases[el('sample').value];
+  el('resume').textContent = sample.resume;
+  el('job').textContent = sample.job;
+  el('result').replaceChildren();
+}
+async function json(url, init){
+  const response = await fetch(url, init);
+  if (!response.ok) throw Error('Request failed');
+  return response.json();
+}
+el('sample').addEventListener('change', pick);
+el('run').addEventListener('click', async () => {
+  el('run').disabled = el('sample').disabled = true;
+  el('result').textContent = 'Comparing…';
+  try {
+    const data = await json('/api/compare/' + encodeURIComponent(el('sample').value), {method:'POST'});
+    const title = document.createElement('strong');
+    title.textContent = data.coverage === null ? 'No supported job skills found' :
+      data.matched.length + ' of ' + data.job_skills.length + ' listed skills mentioned';
+    const list = document.createElement('ul');
+    for(const [label, values] of [['Mentions found', data.matched.map(x => x.skill)],
+                                 ['Not mentioned', data.not_mentioned]]){
+      const li = document.createElement('li');
+      li.textContent = label + ': ' + (values.join(', ') || 'none');
+      list.append(li);
+    }
+    el('result').replaceChildren(title, list);
+  } catch { el('result').textContent = 'Comparison failed. Please try again.'; }
+  finally { el('run').disabled = el('sample').disabled = false; }
+});
+(async () => {
+  try {
+    cases = await json('/api/samples');
+    for(const [id, item] of Object.entries(cases)) el('sample').add(new Option(item.title, id));
+    pick(); el('run').disabled = el('sample').disabled = false;
+  } catch { el('result').textContent = 'Could not load examples. Refresh to try again.'; }
+})();
+</script></body></html>

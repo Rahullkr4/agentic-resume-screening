@@ -1,7 +1,2 @@
-openai
-fastapi
-uvicorn
-python-dotenv
-PyPDF2
-python-multipart
-requests
+fastapi==0.141.1
+uvicorn==0.52.1

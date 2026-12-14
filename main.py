@@ -1,47 +1,29 @@
-"""
-Create a FastAPI application that integrates with OpenAI's API to process resumes.
-This application will read resumes from a specified directory, extract text from PDF files,
-and use OpenAI's API to analyze the content of the resumes.
+"""Portfolio demo; public endpoints accept sample IDs, not resumes."""
+from pathlib import Path
+from typing import Literal
 
-The application will also handle file uploads and provide endpoints for resume processing.
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
+from resume_screener import SAMPLES, compare
 
-- Create an API endpoint to upload resumes.
-- Create a function that reads the pdf files using the PyPDF2 library and extracts text.
-- Use OpenAI's API to analyze the extracted text.
-"""
+app = FastAPI(title="Agentic Resume Screening | Portfolio Demo", docs_url=None, redoc_url=None)
+INDEX = Path(__file__).resolve().parent / "web" / "index.html"
 
-from fastapi import FastAPI, UploadFile
-from fastapi.responses import JSONResponse
-from app.parsepdf import parse_pdf
-from app.agents.resume_extractor_agent import analyze_resume
-from app.agents.jd_extractor_agent import analyze_jd
-from app.agents.candidate_evaluation_agent import evaluate_candidate
-import json
+@app.get("/", include_in_schema=False)
+def index():
+    return FileResponse(INDEX, media_type="text/html")
 
-app = FastAPI()
+@app.get("/healthz")
+def health():
+    return {"status": "ok"}
 
-@app.post("/screening/")
-async def upload_resume(resume: UploadFile):
-    """
-    Endpoint to upload a resume file.
-    """
-    print("Received resume file:", resume.filename)
+@app.get("/api/samples")
+def samples():
+    return SAMPLES
 
-    resume_text = parse_pdf(resume.file)
-
-    candidate_details = analyze_resume(resume_text)
-
-    jd_text = ""
-    with open ("resources/job_description.pdf", "rb") as file:
-        jd_text = parse_pdf(file)
-
-    jd_details = analyze_jd(jd_text)
-
-    evaluation = evaluate_candidate(candidate_details, jd_details)
-
-    print("Evaluation result:", evaluation)
-
-    result_json = json.loads(evaluation)
-    return JSONResponse(content=result_json)
-    
-    
+@app.post("/api/compare/{sample_id}")
+def compare_sample(sample_id: Literal["analytics", "engineering"]):
+    sample = SAMPLES.get(sample_id)
+    if sample is None:
+        raise HTTPException(404, "Sample not found")
+    return compare(sample["resume"], sample["job"])
