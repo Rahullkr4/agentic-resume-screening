@@ -18,7 +18,7 @@ function signals(text) {
 }
 
 function ready() {
-  const resumeReady = mode === 'sample' ? !!samples[sampleSelect.value] : parsed && !!extracted.value.trim();
+  const resumeReady = mode === 'sample' ? !!samples[sampleSelect.value] : !loadingPDF && !!extracted.value.trim();
   el('run').disabled = !resumeReady || !job.value.trim() || !Object.keys(skills).length;
   el('job-count').textContent = job.value.length.toLocaleString() + ' / 20,000';
 }
@@ -27,12 +27,13 @@ function invalidate() {
   result.hidden = true;
   el('empty').hidden = false;
   announcement.textContent = '';
+  clearCurrent();
   ready();
 }
 
 function loadSample() {
   const item = samples[sampleSelect.value];
-  if (item) {el('resume').textContent = item.resume; job.value = item.job;}
+  if (item) {el('resume').textContent = item.resume; job.value = item.job; el('job-title').value = item.title;}
   invalidate();
 }
 
@@ -46,7 +47,7 @@ function setMode(next) {
   el('pdf-mode').setAttribute('aria-pressed', String(pdf));
   el('sample-panel').hidden = pdf;
   el('pdf-panel').hidden = !pdf;
-  if (pdf) job.value = customJob;
+  if (pdf) { job.value = customJob; el('job-title').value = ''; el('company').value = ''; }
   else loadSample();
   invalidate();
 }
@@ -72,8 +73,8 @@ function clearFile() {
   pdfInput.value = '';
   extracted.value = '';
   parsed = loadingPDF = false;
-  el('preview').hidden = true;
-  el('preview').open = false;
+  el('preview').hidden = false;
+  el('preview').open = true;
   el('clear-file').hidden = true;
   fileStatus('Files stay on this device.');
   invalidate();
@@ -174,6 +175,7 @@ el('workspace-form').addEventListener('submit', event => {
   el('empty').hidden = true;
   result.hidden = false;
   announcement.textContent = el('summary').textContent;
+  showAnalytics({hits, misses, requirements, mentions, pct, demo:mode === 'sample', title:mode === 'sample' ? samples[sampleSelect.value].title : (el('job-title').value.trim() || 'Resume analysis')});
 });
 
 async function fetchJSON(url) {
@@ -187,9 +189,174 @@ Promise.all([fetchJSON('/api/samples'), fetchJSON('/api/skills')]).then(([exampl
   sampleSelect.disabled = false;
   if (mode === 'sample') loadSample();
   else ready();
+  renderPreview();
 }).catch(() => {
   el('resume').textContent = 'Couldn’t load the workspace configuration. Refresh to retry.';
   announcement.textContent = el('resume').textContent;
 });
 
 window.addEventListener('pagehide', clearFile);
+
+/* Dashboard navigation and charts. The original signals() and PDF reader remain the engine. */
+const pages = {overview:'Dashboard Overview',screen:'Resume Screening',gaps:'Skill Gap Analysis',insights:'Resume Insights',history:'Analysis History',reports:'Reports',help:'How It Works',settings:'Settings'};
+let current = null;
+let history = [];
+let activePage = 'overview';
+function navigate(page) {
+  if (!Object.hasOwn(pages,page)) return;
+  if (el('landing').hidden === false) window.scrollTo(0,0);
+  el('landing').hidden = true;
+  el('app').hidden = false;
+  activePage = page;
+  for (const key of Object.keys(pages)) el(key+'-page').hidden = key !== page;
+  el('page-title').textContent = pages[page];
+  for (const button of document.querySelectorAll('.sidebar [data-page]')) {
+    const on = button.dataset.page === page;
+    button.classList.toggle('active',on);
+    if(on) button.setAttribute('aria-current','page'); else button.removeAttribute('aria-current');
+  }
+  window.scrollTo(0,0);
+}
+function goHome(event) {
+  event.preventDefault();
+  el('app').hidden = true;
+  el('landing').hidden = false;
+  window.scrollTo(0,0);
+}
+function startScreen() {
+  setMode('pdf');
+  el('preview').hidden = false;
+  el('preview').open = true;
+  navigate('screen');
+}
+document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>{
+  if(b.dataset.page==='screen') startScreen(); else navigate(b.dataset.page);
+}));
+document.querySelectorAll('[data-home]').forEach(b=>b.addEventListener('click',goHome));
+document.querySelectorAll('[data-demo]').forEach(b=>b.addEventListener('click',()=>{
+  if(!Object.keys(samples).length){navigate('screen'); return;}
+  setMode('sample');
+  sampleSelect.value = Object.keys(samples)[0];
+  loadSample();
+  navigate('screen');
+  el('workspace-form').requestSubmit();
+}));
+function toggleTheme(){
+  const root=document.documentElement;
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  el('theme-toggle').textContent=root.dataset.theme==='dark'?'☀':'☾';
+}
+el('theme-toggle').addEventListener('click',toggleTheme);
+el('settings-theme').addEventListener('click',toggleTheme);
+const categoryGroups={
+ 'Programming':['Python','JavaScript','TypeScript','Java','FastAPI','REST APIs'],
+ 'Databases':['SQL','PostgreSQL','MySQL','SQL Server','BigQuery','Snowflake'],
+ 'Data engineering':['ETL','Spark','Airflow','Kafka','dbt','Databricks','Data Modeling','Data Warehousing','Data Validation'],
+ 'Analytics':['Excel','Pandas','NumPy','Statistics','Excel PivotTables'],
+ 'Visualization':['Power BI','Tableau','Power Query','DAX','Looker'],
+ 'Cloud & tools':['AWS','Azure','GCP','Docker','Kubernetes','Git'],
+ 'Machine learning':['Machine Learning']
+};
+function category(name){return Object.keys(categoryGroups).find(k=>categoryGroups[k].includes(name))||'Other';}
+function node(tag,text,cls){
+ const n=document.createElement(tag);
+ if(text!==undefined)n.textContent=text;
+ if(cls)n.className=cls;
+ return n;
+}
+function bars(target,requirements,hits){
+ const container=el(target);
+ container.replaceChildren();
+ const groups=new Map();
+ requirements.forEach(name=>{
+  const key=category(name);
+  const pair=groups.get(key)||[0,0];
+  pair[0]++;
+  if(hits.includes(name))pair[1]++;
+  groups.set(key,pair);
+ });
+ if(!groups.size){container.append(node('p','No supported requirements.'));return;}
+ for(const [key,[total,matched]] of groups){
+  const row=node('div',undefined,'bar-row'), label=node('div',undefined,'bar-label');
+  label.append(node('span',key),node('strong',matched+' / '+total));
+  const progress=node('progress'); progress.max=total;progress.value=matched;
+  progress.setAttribute('aria-label',key+' coverage: '+matched+' of '+total);
+  row.append(label,progress);container.append(row);
+ }
+}
+function renderPreview(){
+ const s=Object.values(samples)[0];if(!s)return;
+ const requirements=[...signals(s.job).keys()], mentions=signals(s.resume);
+ const hits=requirements.filter(n=>mentions.has(n));
+ const pct=requirements.length?Math.round(hits.length*100/requirements.length):null;
+ el('preview-pct').textContent=pct===null?'N/A':pct+'%';
+ document.querySelectorAll('.preview-ring').forEach(n=>n.style.setProperty('--coverage',(pct??0)+'%'));
+ el('preview-summary').textContent=hits.length+' of '+requirements.length+' supported job skills mentioned in a fictional resume.';
+ bars('preview-bars',requirements,hits);
+}
+function clearCurrent(){
+ current=null;
+ el('analysis-label').textContent='Run an analysis or explore a fictional demo.';
+ el('gap-table').textContent='Run an analysis first.';
+ el('insight-content').textContent='Run an analysis first.';
+ el('csv').disabled=true;el('print').disabled=true;
+}
+function renderGaps(){
+ const out=el('gap-table');out.replaceChildren();
+ if(!current){out.textContent='Run an analysis first.';return;}
+ const filter=el('gap-filter').value;
+ const table=node('table'),head=node('thead'),tr=node('tr');
+ ['Skill','Category','Status','Evidence'].forEach(x=>tr.append(node('th',x)));
+ head.append(tr);table.append(head);
+ const body=node('tbody');
+ for(const name of current.requirements){
+  const yes=current.hits.includes(name);
+  if(filter==='matched'&&!yes||filter==='missing'&&yes)continue;
+  const row=node('tr');
+  row.append(node('td',name),node('td',category(name)),node('td',yes?'Matched':'Not mentioned',yes?'good':'bad'),node('td',yes?current.mentions.get(name):'—'));
+  body.append(row);
+ }
+ if(!body.children.length){out.textContent='No skills in this view.';return;}
+ table.append(body);out.append(table);
+}
+el('gap-filter').addEventListener('change',renderGaps);
+function renderHistory(){
+ const out=el('history-list');out.replaceChildren();
+ if(!history.length){out.textContent='No analyses yet.';return;}
+ for(const item of history){
+  const row=node('div',undefined,'history-item');
+  const info=node('div');
+  info.append(node('strong',item.title),node('p',item.date+' · '+item.hits+' matched · '+item.misses+' not mentioned'));
+  row.append(info,node('strong',item.pct===null?'N/A':item.pct+'%'));out.append(row);
+ }
+}
+el('clear-history').addEventListener('click',()=>{history=[];renderHistory();});
+function showAnalytics(data){
+ current=data;
+ el('analysis-label').textContent=(data.demo?'Fictional demo · ':'')+data.title;
+ el('gauge-value').textContent=data.pct===null?'N/A':data.pct+'%';
+ el('donut').style.setProperty('--coverage',(data.pct??0)+'%');
+ el('donut').setAttribute('aria-label',data.hits.length+' matched, '+data.misses.length+' not mentioned');
+ el('donut').style.visibility=data.pct===null?'hidden':'visible';
+ bars('category-bars',data.requirements,data.hits);
+ renderGaps();
+ const insights=el('insight-content');insights.replaceChildren();
+ insights.append(node('h3','Matched strengths'),node('p',data.hits.length?data.hits.join(', ')+'. These skills are mentioned in the resume.':'No supported job skills were matched.'),node('h3','Skills to review'),node('p',data.misses.length?data.misses.join(', ')+'. Check whether you have relevant experience; add truthful evidence if appropriate, or consider learning these skills.':data.requirements.length?'All supported job requirements were mentioned.':'No supported job requirements were found.'),node('p','This is a keyword comparison, not an assessment of ability or a hiring recommendation.'));
+ history.unshift({title:data.demo?'Fictional demo':'Resume analysis',date:new Date().toLocaleString(),hits:data.hits.length,misses:data.misses.length,pct:data.pct});
+ if(history.length>20)history.pop();
+ renderHistory();
+ el('csv').disabled=false;el('print').disabled=false;
+ navigate('overview');
+}
+function csvCell(value){
+ const text=String(value??'');
+ const safe=/^[=+@\-\t\r]/.test(text)?"'"+text:text;
+ return '"'+safe.replaceAll('"','""')+'"';
+}
+el('csv').addEventListener('click',()=>{
+ if(!current)return;
+ const rows=[['Skill','Category','Status','Evidence'],...current.requirements.map(name=>[name,category(name),current.hits.includes(name)?'Matched':'Not mentioned',current.mentions.get(name)||''])];
+ const blob=new Blob([rows.map(row=>row.map(csvCell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});
+ const url=URL.createObjectURL(blob),a=node('a');a.href=url;a.download='resumelab-analysis.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+});
+el('print').addEventListener('click',()=>{if(current){navigate('overview');window.print();}});
