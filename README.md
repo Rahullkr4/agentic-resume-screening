@@ -4,6 +4,8 @@ A FastAPI portfolio demo that compares a fictional resume with a fictional job d
 
 ## Live Demo
 
+[Try the live demo on Render](https://agentic-resume-screening-pqr7.onrender.com/)
+
 The hosted demo uses synthetic examples only. No resume uploads, real applicant data, API key, or account are needed to try it.
 
 ## How it works
