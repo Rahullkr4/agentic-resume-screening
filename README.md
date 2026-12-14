@@ -1,43 +1,77 @@
-# ResumeLab
+# 📄 ResumeLab
 
-**A browser-based dashboard for comparing a resume with a job description.**
+![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)
+![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
+![PDF.js](https://img.shields.io/badge/PDF.js-Browser_Extraction-E34F26?style=for-the-badge)
+![Render](https://img.shields.io/badge/Render-Live_Demo-625CFF?style=for-the-badge&logo=render&logoColor=white)
 
-ResumeLab shows which supported skills are mentioned, which aren’t, and the exact wording it matched. Try a fictional profile or choose a text-based resume PDF and paste your own job description.
+**A browser-based dashboard that compares a resume with a job description and shows exactly which skills matched.**
 
-## Live Demo
+## 📌 Project Overview
 
-[**Open ResumeLab on Render →**](https://agentic-resume-screening-pqr7.onrender.com/)
+ResumeLab gives you a quick way to review how a resume describes your skills. Choose a built-in example or open a resume PDF, paste a job description, and see the matched keywords, missing mentions, and the wording behind each match.
 
-No account or API key required. On the free Render instance, the first visit after inactivity can take a moment.
+The dashboard uses **rule-based keyword matching**, so you can trace every result. The live version uses **FastAPI and a custom HTML/CSS/JavaScript frontend**, not Streamlit or an LLM.
 
-## Dashboard Preview
+## ▶️ Live Demo
 
-![ResumeLab dashboard showing a sample profile, a job description, and the matched and missing skills](docs/dashboard.webp)
+**[Open ResumeLab on Render →](https://agentic-resume-screening-pqr7.onrender.com/)**
 
-*The screenshot uses a fictional Data Analyst Intern profile.*
+Try **Data Analyst Intern → Compare skills**. The sample resume mentions **Python, SQL, and Excel** but not **Power BI**, so the dashboard shows **3 of 4 skills matched (75% keyword coverage)**.
 
-## What you can do
+No account or API key required. The first visit can take a moment if the Render instance has been idle.
 
-| Feature | What it shows |
-| --- | --- |
-| **Sample mode** | Try a fictional data analyst or data engineering profile in one click. |
-| **PDF upload** | Choose or drop a text-based PDF, review the extracted text, and correct it if needed. |
-| **Skills breakdown** | See matches, missing mentions, the wording that matched, and coverage as a count and percentage. |
-| **Private by design** | The app reads and compares your PDF and job text in your browser. It doesn’t upload or save either. |
+## 🖼️ Dashboard Preview
 
-## How it works
+![ResumeLab dashboard with the Data Analyst Intern example and 75 percent keyword coverage](docs/dashboard.webp)
 
-1. **Load a resume:** Use a sample or read the text layer of a local PDF with PDF.js.
-2. **Find skill mentions:** Apply the same skill vocabulary and aliases to the resume and job description. Edit the job description to focus on must-have skills if it also lists nice-to-haves.
-3. **Compare:** Count distinct supported job skills mentioned in the resume. Coverage is matched skills ÷ supported job skills. If none are recognized, the dashboard shows N/A.
+*The screenshot uses a fictional resume and job description.*
 
-With a job description listing **Python, SQL, Excel, and Power BI**, the sample resume matches three and shows **75% keyword coverage**. This is not an ATS score or a hiring recommendation. It doesn’t assess proficiency, and an unmentioned skill may still be present.
+## ✨ Key Features
 
-**PDF limits:** 5 MB and 10 pages. Use a PDF with selectable text; scanned or password-protected files are not supported. The extracted text can be edited before running a comparison.
+- **PDF upload:** Choose or drag in a text-based resume PDF. Review or edit its extracted text before comparing.
+- **Job description input:** Paste your own requirements or start with an editable sample.
+- **Skills breakdown:** See matched skills, skills not mentioned, and the exact words found in the resume.
+- **Two ready-to-try examples:** Compare fictional Data Analyst Intern and Data Engineering Intern profiles.
+- **On-device processing:** Your PDF and job description are compared in your browser. The app does not send or save either.
 
-## Run Locally
+## 🏗️ System Architecture
 
-Requires Python 3.12.
+```mermaid
+flowchart LR
+    subgraph Server["FastAPI on Render"]
+        A["Serves dashboard, sample profiles, and skill vocabulary"]
+    end
+    subgraph Browser["User's browser"]
+        B["Resume PDF"] --> C["PDF.js extracts text"]
+        S["Sample resume"] --> E["Keyword matching and aliases"]
+        C --> E
+        D["Job description"] --> E
+        E --> F["Coverage, matched wording, and missing mentions"]
+    end
+    A -->|"Static assets and public sample data"| Browser
+```
+
+### How matching works
+
+1. **Read the resume.** PDF.js extracts selectable text in the browser. You can also choose a built-in example.
+2. **Recognize skills.** The comparison checks both inputs against the same vocabulary. For example, “PowerBI” and “Power BI” count as the same skill.
+3. **Show the evidence.** Keyword coverage is the share of distinct, supported job skills mentioned in the resume. If the job description has no supported keywords, the dashboard shows **N/A** instead of zero.
+
+## 🛠️ Tech Stack
+
+| Layer | Technology | Purpose |
+| --- | --- | --- |
+| Frontend | HTML, CSS, JavaScript | Responsive dashboard and in-browser comparison |
+| PDF processing | Mozilla PDF.js | Reads the PDF’s text layer locally |
+| Backend | Python 3.12, FastAPI, Uvicorn | Serves the dashboard, sample data, skill vocabulary, and health endpoint |
+| Deployment | Render | Hosts the web app |
+| Testing | Python unittest | Checks sample results and keyword-matching behavior |
+
+## ⚙️ Installation & Setup
+
+Requires **Python 3.12** and Git. No API keys or database setup needed.
 
 ```bash
 git clone https://github.com/Rahullkr4/agentic-resume-screening.git
@@ -45,32 +79,59 @@ cd agentic-resume-screening
 python -m venv .venv
 ```
 
-Activate with `source .venv/bin/activate` on macOS/Linux or `.venv\Scripts\Activate.ps1` in PowerShell, then run:
+Activate the virtual environment:
+
+- **Windows PowerShell:** `.\.venv\Scripts\Activate.ps1`
+- **macOS/Linux:** `source .venv/bin/activate`
 
 ```bash
 python -m pip install -r requirements.txt
 python -m uvicorn main:app --reload
 ```
 
-Open **http://127.0.0.1:8000**. Run the Python unit tests with `python -m unittest discover -s tests -v`.
+Open **[http://127.0.0.1:8000](http://127.0.0.1:8000)** in your browser. To run the tests:
 
-## Project Structure
+```bash
+python -m unittest discover -s tests -v
+```
 
-| Path | Purpose |
+## 📂 Project Structure
+
+```text
+agentic-resume-screening/
+├── main.py                    # FastAPI routes and static assets
+├── resume_screener.py         # Skill vocabulary, aliases, and sample comparison
+├── web/
+│   ├── index.html             # Dashboard layout
+│   └── assets/                # Styles, browser logic, and bundled PDF.js
+├── docs/dashboard.webp        # Dashboard screenshot
+├── tests/test_screener.py     # Sample and matching tests
+├── prompts.py                 # Earlier agent prompts; not used by the live app
+└── requirements.txt          # Python dependencies
+```
+
+## 🔌 API & Deployment
+
+| Endpoint | What it returns |
 | --- | --- |
-| `main.py` | FastAPI routes, static assets, sample API, and health check |
-| `resume_screener.py` | Skill vocabulary, aliases, and sample comparison |
-| `web/index.html` | Dashboard and accessible form controls |
-| `web/assets/` | Styles, browser comparison logic, and bundled PDF.js |
-| `tests/` | Unit tests for skill matching and sample results |
-| `prompts.py` | Earlier agent prototype prompts; unused by the live dashboard |
+| `GET /` | ResumeLab dashboard |
+| `GET /api/samples` | Two fictional resume and job-description pairs |
+| `GET /api/skills` | Supported skills and aliases used by the browser |
+| `POST /api/compare/{sample_id}` | Comparison for a built-in sample only; no user document input |
+| `GET /healthz` | Application health |
 
-## Deploy on Render
+**Render build:** `pip install -r requirements.txt`  
+**Render start:** `uvicorn main:app --host 0.0.0.0 --port $PORT`  
+**Health check:** `/healthz`
 
-- **Build:** `pip install -r requirements.txt`
-- **Start:** `uvicorn main:app --host 0.0.0.0 --port $PORT`
-- **Health check:** `/healthz`
+## 🔐 Privacy & Limitations
 
-## Credits
+- **PDF requirements:** Up to 5 MB and 10 pages. Image-only scans and password-protected PDFs are not supported. If extraction looks incomplete, check or edit the text preview before comparing.
+- **Vocabulary limits:** Only supported skills and aliases count. If a description includes nice-to-haves, remove them from the comparison input to focus on required skills.
+- **Interpretation:** The percentage measures keyword coverage. It does not measure proficiency, assign an ATS score, or recommend hiring decisions.
 
-Portfolio project by **[Rahul Kumar Lohra](https://github.com/Rahullkr4)**. PDF extraction uses Mozilla’s [PDF.js](https://github.com/mozilla/pdf.js), bundled at version 6.5.438 under the [Apache 2.0 license](web/assets/vendor/PDFJS-LICENSE.txt). The deployed comparison is rules-based and does not use an LLM.
+## 👨‍💻 About the Project
+
+Built by **[Rahul Kumar Lohra](https://github.com/Rahullkr4)** as a portfolio project in browser-based document processing and explainable matching.
+
+PDF parsing uses [Mozilla PDF.js](https://github.com/mozilla/pdf.js), included under the [Apache 2.0 license](web/assets/vendor/PDFJS-LICENSE.txt).
