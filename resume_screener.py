@@ -1,11 +1,26 @@
-"""Deterministic skills comparison for synthetic portfolio examples."""
+"""Shared skill vocabulary and deterministic comparison for portfolio examples."""
 import re
 
 SKILLS = {
     "Python": ("python",), "SQL": ("t-sql", "tsql", "sql"),
     "Excel": ("excel",), "Power BI": ("power bi", "powerbi"),
     "Tableau": ("tableau",), "Git": ("git", "github"),
-    "ETL": ("etl",), "Pandas": ("pandas",),
+    "ETL": ("etl",), "Pandas": ("pandas",), "NumPy": ("numpy",),
+    "Power Query": ("power query",), "DAX": ("dax",), "Looker": ("looker", "looker studio"),
+    "PostgreSQL": ("postgresql", "postgres"), "MySQL": ("mysql",), "SQL Server": ("sql server", "mssql"),
+    "BigQuery": ("bigquery",), "Snowflake": ("snowflake",), "Databricks": ("databricks",),
+    "Spark": ("apache spark", "pyspark"), "Airflow": ("apache airflow", "airflow"),
+    "Kafka": ("apache kafka", "kafka"), "dbt": ("dbt",), "AWS": ("aws", "amazon web services"),
+    "Azure": ("azure", "microsoft azure"), "GCP": ("gcp", "google cloud"),
+    "Docker": ("docker",), "Kubernetes": ("kubernetes", "k8s"),
+    "Data Modeling": ("data modeling", "data modelling"),
+    "Data Warehousing": ("data warehousing", "data warehouse"),
+    "Data Validation": ("data validation", "data quality"),
+    "Statistics": ("statistics", "statistical analysis"),
+    "Machine Learning": ("machine learning", "scikit-learn", "sklearn"),
+    "JavaScript": ("javascript",), "TypeScript": ("typescript",), "Java": ("java",),
+    "FastAPI": ("fastapi",), "REST APIs": ("rest api", "rest apis", "restful api"),
+    "Excel PivotTables": ("pivot tables", "pivottables", "pivot table", "pivottable"),
 }
 
 SAMPLES = {
