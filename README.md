@@ -18,17 +18,19 @@ The dashboard uses **rule-based keyword matching**, so you can trace every resul
 
 **[Open ResumeLab on Render →](https://agentic-resume-screening-pqr7.onrender.com/)**
 
-Try **Data Analyst Intern → Compare skills**. The sample resume mentions **Python, SQL, and Excel** but not **Power BI**, so the dashboard shows **3 of 4 skills matched (75% keyword coverage)**.
+Select **Explore Demo** on the landing page for the fictional Data Analyst Intern example. The sample resume mentions **Python, SQL, and Excel** but not **Power BI**, so the dashboard shows **3 of 4 skills matched (75% keyword coverage)**.
 
 No account or API key required. The first visit can take a moment if the Render instance has been idle.
 
 ## 🖼️ Dashboard Preview
 
-![ResumeLab dashboard with the Data Analyst Intern example and 75 percent keyword coverage](docs/dashboard.webp)
-
-*The screenshot uses a fictional resume and job description.*
+Open the live demo to explore the redesigned landing page, dashboard and resume screening workspace. The existing `docs/dashboard.webp` is an archived screenshot of the earlier interface.
 
 ## ✨ Key Features
+
+- **Redesigned interface:** SaaS-style landing page, navy sidebar, light/dark themes and responsive two-column screening workspace.
+- **Interactive analytics:** Coverage gauge, skill distribution donut, category progress bars, filtered skill gap table and traceable evidence.
+- **Reports and history:** CSV export, browser Print / Save PDF, and session-only summary history. No raw resume or job description is persisted.
 
 - **PDF upload:** Choose or drag in a text-based resume PDF. Review or edit its extracted text before comparing.
 - **Job description input:** Paste your own requirements or start with an editable sample.
