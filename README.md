@@ -1,4 +1,24 @@
-# 📄 ResumeLab
+# 📄 ResumeLab — AI-Powered Resume Screening System
+
+## Semantic NLP edition (Streamlit)
+
+The repository now includes a Python NLP application in `semantic_app.py` using PDF extraction (pypdf), Sentence Transformers (all-MiniLM-L6-v2), cosine similarity, skill-gap extraction and an interactive Streamlit dashboard.
+
+Workflow: PDF or pasted resume → text extraction → overlapping text chunks → sentence embeddings → cosine similarity → skill evidence and dashboard.
+
+Run locally with Python 3.12:
+
+```bash
+pip install -r semantic_requirements.txt
+streamlit run semantic_app.py
+```
+
+The model downloads on first use. The semantic edition processes input on the Python host; use fictional or authorized resumes. The cosine score is a similarity measure, not measured precision. No benchmark for 90% precision or 40% time savings has been established here. The semantic edition has not yet been verified in a hosted deployment.
+
+## Existing browser-based edition
+
+The existing Render demo remains a separate FastAPI/JavaScript keyword-matching edition. Its design and deployment are unchanged.
+
 
 ![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)
