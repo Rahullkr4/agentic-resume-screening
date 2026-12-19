@@ -76,6 +76,8 @@ def settings():
         return provider, model
     if provider == "gemini" and model and re.fullmatch(r"[A-Za-z0-9._-]{1,100}", model) and os.getenv("GEMINI_API_KEY"):
         return provider, model
+    if provider == "groq" and model and re.fullmatch(r"[A-Za-z0-9._/-]{1,100}", model) and os.getenv("GROQ_API_KEY"):
+        return provider, model
     return None
 
 
@@ -128,6 +130,21 @@ def _generate(provider, model, evidence):
             "options": {"temperature": 0.2, "num_predict": 650},
         })
         return response["message"]["content"]
+    if provider == "groq":
+        response = _post(
+            "https://api.groq.com/openai/v1/chat/completions",
+            {
+                "model": model,
+                "messages": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt}],
+                "temperature": 0.2,
+                "max_completion_tokens": 1200,
+                "response_format": {"type": "json_object"},
+                **({"reasoning_effort": "low"} if model.startswith("openai/gpt-oss-") else {}),
+                "stream": False,
+            },
+            {"Authorization": "Bearer " + os.environ["GROQ_API_KEY"]},
+        )
+        return response["choices"][0]["message"]["content"]
     response = _post(
         f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
         {"systemInstruction": {"parts": [{"text": SYSTEM}]},
