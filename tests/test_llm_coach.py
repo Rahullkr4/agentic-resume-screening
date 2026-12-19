@@ -54,6 +54,20 @@ class CoachTests(unittest.TestCase):
             self.assertNotIn("not-a-real-key", result.text)
             self.assertEqual(post.call_args.args[2], {"x-goog-api-key": "not-a-real-key"})
 
+    def test_groq_adapter_keeps_key_on_server(self):
+        with patch.dict(os.environ, {"LLM_PROVIDER": "groq", "LLM_MODEL": "openai/gpt-oss-20b", "GROQ_API_KEY": "not-a-real-key"}, clear=True), \
+                patch.object(llm_coach, "_post", return_value={"choices": [{"message": {"content": json.dumps(MODEL)}}]}) as post:
+            result = self.client.post("/api/coach", json=VALID)
+            self.assertEqual(result.status_code, 200)
+            self.assertEqual(result.json()["provider"], "groq")
+            self.assertNotIn("not-a-real-key", result.text)
+            url, body, headers = post.call_args.args
+            self.assertEqual(url, "https://api.groq.com/openai/v1/chat/completions")
+            self.assertEqual(headers, {"Authorization": "Bearer not-a-real-key"})
+            self.assertEqual(body["response_format"], {"type": "json_object"})
+            self.assertEqual(json.loads(body["messages"][1]["content"]),
+                             {"matched_skills": VALID["matched"], "not_mentioned_skills": VALID["not_mentioned"]})
+
     def test_invalid_model_output_and_quota(self):
         with patch.dict(os.environ, {"LLM_PROVIDER": "ollama", "LLM_MODEL": "test"}, clear=True), \
                 patch.object(llm_coach, "_post", return_value={"message": {"content": "not JSON"}}):
