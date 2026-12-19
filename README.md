@@ -30,7 +30,7 @@ The FastAPI/JavaScript edition preserves its explainable keyword-matching engine
 
 ## 📌 Project Overview
 
-ResumeLab gives you a quick way to review how a resume describes your skills. Choose a built-in example or open a resume PDF, upload a job description PDF/TXT or paste it, and see the matched keywords, missing mentions, and the wording behind each match.
+ResumeLab gives you a quick way to review how a resume describes your skills. Choose a built-in example or open a resume PDF, upload a job description PDF/DOCX/TXT or paste it, and see the matched keywords, missing mentions, and the wording behind each match.
 
 The dashboard uses **rule-based keyword matching** for the score, so you can trace every result. The FastAPI and custom HTML/CSS/JavaScript application now supports optional LLM-generated advice in a separate Resume Insights panel.
 
@@ -53,7 +53,7 @@ Open the live demo to explore the redesigned landing page, dashboard and resume 
 - **Reports and history:** CSV export, browser Print / Save PDF, and session-only summary history. No raw resume or job description is persisted.
 
 - **PDF upload:** Choose or drag in a text-based resume PDF. Review or edit its extracted text before comparing.
-- **Job description upload:** Choose or drag in a text-based PDF or UTF-8 TXT file (up to 5 MB, 10 PDF pages, and 20,000 extracted characters), review or edit the extracted text, or paste your own requirements. No document is sent to the server.
+- **Job description upload:** Choose or drag in a text-based PDF, Word DOCX, or UTF-8 TXT file (up to 5 MB, 10 PDF pages, and 20,000 extracted characters), review or edit the extracted text, or paste your own requirements. No document is sent to the server.
 - **Skills breakdown:** See matched skills, skills not mentioned, and the exact words found in the resume.
 - **Two ready-to-try examples:** Compare fictional Data Analyst Intern and Data Engineering Intern profiles.
 - **On-device processing:** The raw PDF and job description are compared in your browser. The app does not send or save either.
@@ -75,14 +75,14 @@ flowchart LR
     end
     A -->|"Static assets and public sample data"| Browser
     F -->|"Optional click: canonical skill lists only"| G["FastAPI coach endpoint"]
-    G --> H["Configured Ollama or Gemini LLM"]
+    G --> H["Configured Ollama, Groq or Gemini LLM"]
     H --> I["Validated JSON coaching output"]
 ```
 
 ### How matching works
 
 1. **Read the resume.** PDF.js extracts selectable text in the browser. You can also choose a built-in example.
-2. **Read the job description.** Upload a local PDF or TXT, paste text, or use the sample. Edit the extracted requirements before matching.
+2. **Read the job description.** Upload a local PDF, DOCX, or TXT, paste text, or use the sample. Edit the extracted requirements before matching.
 3. **Recognize skills.** The comparison checks both inputs against the same vocabulary. For example, “PowerBI” and “Power BI” count as the same skill.
 4. **Show the evidence.** Keyword coverage is the share of distinct, supported job skills mentioned in the resume. If the job description has no supported keywords, the dashboard shows **N/A** instead of zero.
 
@@ -105,22 +105,24 @@ python -m uvicorn main:app --reload
 
 On macOS/Linux, use `export LLM_PROVIDER=ollama` and `export LLM_MODEL=qwen2.5:1.5b` instead. Make sure Ollama is running locally on port 11434, then open the dashboard, analyze a resume or demo, select **Resume Insights**, and choose **Generate AI coaching**. The backend does not download or start models automatically. Local setup documentation: [Ollama API](https://docs.ollama.com/quickstart).
 
-### Optional hosted provider (disabled by default)
+### Optional hosted providers (disabled by default)
 
-A server operator may configure `LLM_PROVIDER=gemini`, `LLM_MODEL` (an explicitly chosen available Gemini model), and `GEMINI_API_KEY` as server-side environment variables. Never put the key into GitHub, JavaScript, or the README. No external provider or paid billing was enabled as part of this change. Verify the provider's current free-tier availability and quotas before enabling; hosted usage may be chargeable depending on the account and provider. [Gemini API documentation](https://ai.google.dev/api/generate-content).
+For Groq, set `LLM_PROVIDER=groq`, `LLM_MODEL=openai/gpt-oss-20b`, and securely set `GROQ_API_KEY` in the server environment (Render Environment settings for the hosted app). These settings use the Groq chat completions API with structured JSON output. A free account can be used within its limits; no paid plan is required for this setup. [Groq API documentation](https://console.groq.com/docs/quickstart).
 
-Only the validated, supported skill names are sent to Gemini when the user selects Generate. The full resume, job description, names, and PDF are never included. Basic per-process request limits reduce abuse (four per minute, twenty per 24 hours; not a billing guarantee). If the provider is unavailable or returns malformed output, the coach displays an error while matching continues to work.
+A server operator may configure `LLM_PROVIDER=gemini`, `LLM_MODEL` (an explicitly chosen available Gemini model), and `GEMINI_API_KEY` as server-side environment variables. Never put the key into GitHub, JavaScript, or the README. Verify the provider's current free-tier availability and quotas before enabling; hosted usage may be chargeable depending on the account and provider. [Gemini API documentation](https://ai.google.dev/api/generate-content).
 
-**Validation status:** The FastAPI endpoints and both model adapters are tested using simulated provider responses. Actual LLM generation and hosted activation have not yet been verified because no model or provider key is configured.
+Only the validated, supported skill names are sent to the configured model provider when the user selects Generate. The full resume, job description, names, and PDF are never included. Basic per-process request limits reduce abuse (four per minute, twenty per 24 hours; not a billing guarantee). If the provider is unavailable or returns malformed output, the coach displays an error while matching continues to work.
+
+**Validation status:** The FastAPI endpoints and model adapters are tested using simulated provider responses. Live model availability depends on the configured provider and its quota.
 
 ## 🛠️ Tech Stack
 
 | Layer | Technology | Purpose |
 | --- | --- | --- |
 | Frontend | HTML, CSS, JavaScript | Responsive dashboard and in-browser comparison |
-| PDF processing | Mozilla PDF.js | Reads the PDF’s text layer locally |
+| Document processing | Mozilla PDF.js, browser ZIP/XML APIs | Reads selectable PDF text and Word DOCX body text locally |
 | Backend | Python 3.12, FastAPI, Uvicorn | Serves the dashboard, sample data, skill vocabulary, and health endpoint |
-| LLM (optional) | Ollama / Gemini | Generates validated coaching suggestions; not used for scoring |
+| LLM (optional) | Ollama / Groq / Gemini | Generates validated coaching suggestions; not used for scoring |
 | Deployment | Render | Hosts the web app |
 | Testing | Python unittest | Checks sample results and keyword-matching behavior |
 
@@ -188,7 +190,7 @@ agentic-resume-screening/
 
 ## 🔐 Privacy & Limitations
 
-- **PDF requirements:** Up to 5 MB and 10 pages for resume and job-description files. Job descriptions also accept UTF-8 TXT, with a 20,000 character limit. Image-only scans and password-protected PDFs are not supported. If extraction looks incomplete, check or edit the text preview before comparing.
+- **PDF requirements:** Up to 5 MB and 10 pages for resume and job-description files. Job descriptions also accept Word DOCX and UTF-8 TXT, with a 20,000 character limit. Image-only scans and password-protected PDFs are not supported. If extraction looks incomplete, check or edit the text preview before comparing.
 - **Vocabulary limits:** Only supported skills and aliases count. If a description includes nice-to-haves, remove them from the comparison input to focus on required skills.
 - **Interpretation:** The percentage measures keyword coverage. It does not measure proficiency, assign an ATS score, or recommend hiring decisions.
 
