@@ -1,4 +1,5 @@
-/** Read job-description documents locally, using the existing bundled PDF.js. */
+import {readDocx} from './docx.mjs';
+/** Read job-description documents locally, using the existing bundled PDF.js and browser-native Word parsing. */
 export const MAX_JOB_CHARS = 20000;
 const MAX_BYTES = 5 * 1024 * 1024;
 const MAX_PAGES = 10;
@@ -14,8 +15,8 @@ export async function readJobDocument(file, {
   loadPdf = () => import('/pdfjs/pdf.min.mjs'),
   timeoutMs = 12000
 } = {}) {
-  if (!file || !/\.(pdf|txt)$/i.test(file.name))
-    throw new Error('Choose a PDF or UTF-8 text (.txt) file.');
+  if (!file || !/\.(pdf|txt|docx)$/i.test(file.name))
+    throw new Error('Choose a PDF, Word (.docx), or UTF-8 text (.txt) file.');
   if (!file.size || file.size > MAX_BYTES)
     throw new Error('Choose a non-empty document up to 5 MB.');
   let task = null, timer, closed = false, rejectInterrupt;
@@ -37,6 +38,9 @@ export async function readJobDocument(file, {
         throw new Error('This text file is not UTF-8. Save it as UTF-8 or paste the text.');
       }
       if (text.includes('\0')) throw new Error('This file is not plain text.');
+    } else if (/\.docx$/i.test(file.name)) {
+      text = await readDocx(data);
+      check();
     } else {
       if (!new TextDecoder().decode(data.subarray(0, 1024)).includes('%PDF-'))
         throw new Error('This file does not look like a valid PDF.');
