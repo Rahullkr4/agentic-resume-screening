@@ -1,4 +1,4 @@
-import {readDocx} from './docx.mjs';
+import {readDocx} from './docx.mjs?v=docx-groq-2';
 /** Read job-description documents locally, using the existing bundled PDF.js and browser-native Word parsing. */
 export const MAX_JOB_CHARS = 20000;
 const MAX_BYTES = 5 * 1024 * 1024;

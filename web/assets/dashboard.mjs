@@ -1,4 +1,4 @@
-import {readJobDocument} from './job-upload.mjs';
+import {readJobDocument} from './job-upload.mjs?v=docx-groq-2';
 const el = id => document.getElementById(id);
 const sampleSelect = el('sample'), job = el('job'), pdfInput = el('resume-file');
 const extracted = el('extracted'), result = el('result'), announcement = el('announcement');
@@ -285,7 +285,9 @@ function resetCoach(){
 }
 async function refreshCoachStatus(){
   try {
-    coachConfig = await fetchJSON('/api/coach/status');
+    const response = await fetch('/api/coach/status', {cache:'no-store', signal:AbortSignal.timeout(10000)});
+    if (!response.ok) throw new Error('Model status unavailable');
+    coachConfig = await response.json();
     el('coach-status').textContent = coachConfig.enabled
       ? 'Model configured: ' + coachConfig.provider + ' / ' + coachConfig.model
       : 'AI coaching is not configured on this server. The original analysis works normally.';
@@ -338,6 +340,7 @@ function navigate(page) {
   el('landing').hidden = true;
   el('app').hidden = false;
   activePage = page;
+  if(page === 'insights' && !coachConfig?.enabled) void refreshCoachStatus();
   for (const key of Object.keys(pages)) el(key+'-page').hidden = key !== page;
   el('page-title').textContent = pages[page];
   for (const button of document.querySelectorAll('.sidebar [data-page]')) {
