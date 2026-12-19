@@ -15,9 +15,9 @@ streamlit run semantic_app.py
 
 The model downloads on first use. The semantic edition processes input on the Python host; use fictional or authorized resumes. The cosine score is a similarity measure, not measured precision. No benchmark for 90% precision or 40% time savings has been established here. The semantic edition has not yet been verified in a hosted deployment.
 
-## Existing browser-based edition
+## Browser-based edition — enhanced with optional LLM coaching
 
-The existing Render demo remains a separate FastAPI/JavaScript keyword-matching edition. Its design and deployment are unchanged.
+The FastAPI/JavaScript edition preserves its explainable keyword-matching engine and adds an optional LLM-powered Resume Coach. The coach is separate from scoring; it generates guidance only when a model is configured.
 
 
 ![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?style=for-the-badge&logo=python&logoColor=white)
@@ -32,7 +32,7 @@ The existing Render demo remains a separate FastAPI/JavaScript keyword-matching 
 
 ResumeLab gives you a quick way to review how a resume describes your skills. Choose a built-in example or open a resume PDF, paste a job description, and see the matched keywords, missing mentions, and the wording behind each match.
 
-The dashboard uses **rule-based keyword matching**, so you can trace every result. The live version uses **FastAPI and a custom HTML/CSS/JavaScript frontend**, not Streamlit or an LLM.
+The dashboard uses **rule-based keyword matching** for the score, so you can trace every result. The FastAPI and custom HTML/CSS/JavaScript application now supports optional LLM-generated advice in a separate Resume Insights panel.
 
 ## ▶️ Live Demo
 
@@ -40,7 +40,7 @@ The dashboard uses **rule-based keyword matching**, so you can trace every resul
 
 Select **Explore Demo** on the landing page for the fictional Data Analyst Intern example. The sample resume mentions **Python, SQL, and Excel** but not **Power BI**, so the dashboard shows **3 of 4 skills matched (75% keyword coverage)**.
 
-No account or API key required. The first visit can take a moment if the Render instance has been idle.
+No account or API key is required for the original keyword matching. LLM coaching requires a configured model on the host server. The first visit can take a moment if the Render instance has been idle.
 
 ## 🖼️ Dashboard Preview
 
@@ -56,7 +56,8 @@ Open the live demo to explore the redesigned landing page, dashboard and resume 
 - **Job description input:** Paste your own requirements or start with an editable sample.
 - **Skills breakdown:** See matched skills, skills not mentioned, and the exact words found in the resume.
 - **Two ready-to-try examples:** Compare fictional Data Analyst Intern and Data Engineering Intern profiles.
-- **On-device processing:** Your PDF and job description are compared in your browser. The app does not send or save either.
+- **On-device processing:** The raw PDF and job description are compared in your browser. The app does not send or save either.
+- **Optional LLM Resume Coach:** Review strengths, suggested learning or truthful resume improvements, and interview practice questions. Only canonical matched and missing skill names are sent when you choose to generate coaching.
 
 ## 🏗️ System Architecture
 
@@ -73,6 +74,9 @@ flowchart LR
         E --> F["Coverage, matched wording, and missing mentions"]
     end
     A -->|"Static assets and public sample data"| Browser
+    F -->|"Optional click: canonical skill lists only"| G["FastAPI coach endpoint"]
+    G --> H["Configured Ollama or Gemini LLM"]
+    H --> I["Validated JSON coaching output"]
 ```
 
 ### How matching works
@@ -81,6 +85,33 @@ flowchart LR
 2. **Recognize skills.** The comparison checks both inputs against the same vocabulary. For example, “PowerBI” and “Power BI” count as the same skill.
 3. **Show the evidence.** Keyword coverage is the share of distinct, supported job skills mentioned in the resume. If the job description has no supported keywords, the dashboard shows **N/A** instead of zero.
 
+## LLM enhancement — Resume Coach
+
+The original rule-based score and the separate semantic NLP edition remain unchanged. The new coach uses a configurable generative model to turn canonical skill evidence into a concise summary, actionable suggestions, and interview questions. It does not invent experience, assess eligibility for hiring, or produce a second score.
+
+**Data flow:** Match resume locally → send supported matched/missing skills on explicit click → FastAPI validates input → model generates structured JSON → backend validates response → UI displays coaching.
+
+### Local LLM (no paid API or API key)
+
+Install [Ollama](https://ollama.com/), then download a small local model (requires disk space and enough RAM):
+
+```powershell
+ollama pull qwen2.5:1.5b
+$env:LLM_PROVIDER = "ollama"
+$env:LLM_MODEL = "qwen2.5:1.5b"
+python -m uvicorn main:app --reload
+```
+
+On macOS/Linux, use `export LLM_PROVIDER=ollama` and `export LLM_MODEL=qwen2.5:1.5b` instead. Make sure Ollama is running locally on port 11434, then open the dashboard, analyze a resume or demo, select **Resume Insights**, and choose **Generate AI coaching**. The backend does not download or start models automatically. Local setup documentation: [Ollama API](https://docs.ollama.com/quickstart).
+
+### Optional hosted provider (disabled by default)
+
+A server operator may configure `LLM_PROVIDER=gemini`, `LLM_MODEL` (an explicitly chosen available Gemini model), and `GEMINI_API_KEY` as server-side environment variables. Never put the key into GitHub, JavaScript, or the README. No external provider or paid billing was enabled as part of this change. Verify the provider's current free-tier availability and quotas before enabling; hosted usage may be chargeable depending on the account and provider. [Gemini API documentation](https://ai.google.dev/api/generate-content).
+
+Only the validated, supported skill names are sent to Gemini when the user selects Generate. The full resume, job description, names, and PDF are never included. Basic per-process request limits reduce abuse (four per minute, twenty per 24 hours; not a billing guarantee). If the provider is unavailable or returns malformed output, the coach displays an error while matching continues to work.
+
+**Validation status:** The FastAPI endpoints and both model adapters are tested using simulated provider responses. Actual LLM generation and hosted activation have not yet been verified because no model or provider key is configured.
+
 ## 🛠️ Tech Stack
 
 | Layer | Technology | Purpose |
@@ -88,12 +119,13 @@ flowchart LR
 | Frontend | HTML, CSS, JavaScript | Responsive dashboard and in-browser comparison |
 | PDF processing | Mozilla PDF.js | Reads the PDF’s text layer locally |
 | Backend | Python 3.12, FastAPI, Uvicorn | Serves the dashboard, sample data, skill vocabulary, and health endpoint |
+| LLM (optional) | Ollama / Gemini | Generates validated coaching suggestions; not used for scoring |
 | Deployment | Render | Hosts the web app |
 | Testing | Python unittest | Checks sample results and keyword-matching behavior |
 
 ## ⚙️ Installation & Setup
 
-Requires **Python 3.12** and Git. No API keys or database setup needed.
+Requires **Python 3.12** and Git. No API keys or database setup needed for the default matching engine.
 
 ```bash
 git clone https://github.com/Rahullkr4/agentic-resume-screening.git
@@ -114,6 +146,7 @@ python -m uvicorn main:app --reload
 Open **[http://127.0.0.1:8000](http://127.0.0.1:8000)** in your browser. To run the tests:
 
 ```bash
+python -m pip install -r requirements-test.txt
 python -m unittest discover -s tests -v
 ```
 
@@ -123,6 +156,8 @@ python -m unittest discover -s tests -v
 agentic-resume-screening/
 ├── main.py                    # FastAPI routes and static assets
 ├── resume_screener.py         # Skill vocabulary, aliases, and sample comparison
+├── llm_coach.py               # Optional model adapters, validation, limits
+├── requirements-test.txt      # Test dependencies
 ├── web/
 │   ├── index.html             # Dashboard layout
 │   └── assets/                # Styles, browser logic, and bundled PDF.js
@@ -140,6 +175,8 @@ agentic-resume-screening/
 | `GET /api/samples` | Two fictional resume and job-description pairs |
 | `GET /api/skills` | Supported skills and aliases used by the browser |
 | `POST /api/compare/{sample_id}` | Comparison for a built-in sample only; no user document input |
+| `GET /api/coach/status` | Whether an optional model is configured |
+| `POST /api/coach` | LLM-generated coaching from validated skill lists only |
 | `GET /healthz` | Application health |
 
 **Render build:** `pip install -r requirements.txt`  
