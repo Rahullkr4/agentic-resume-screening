@@ -160,18 +160,18 @@ function jobFileStatus(message, error = false) {
   el('job-file-status').classList.toggle('error', error);
   el('job-file-status').textContent = message;
 }
-function resetJobFile() {
+function resetJobFile(preserveSelection = false) {
   ++jobRevision;
   if (jobImport) jobImport.abort();
   jobImport = null;
   loadingJob = importedJob = false;
-  jobFile.value = '';
+  if (!preserveSelection) jobFile.value = '';
   el('clear-job-file').hidden = true;
   jobFileStatus('Processed on this device.');
 }
-async function importJob(file) {
+async function importJob(file, preserveSelection = false) {
   if (!file) return;
-  resetJobFile();
+  resetJobFile(preserveSelection);
   const id = jobRevision;
   const controller = new AbortController();
   jobImport = controller;
@@ -192,6 +192,7 @@ async function importJob(file) {
     jobFileStatus(error.name === 'PasswordException' ? 'Password-protected PDFs are not supported.' :
       known ? error.message : 'Could not read the job description. Try another file or paste the text.', true);
     el('clear-job-file').hidden = true;
+    jobFile.value = '';
   } finally {
     if (id === jobRevision) {
       jobImport = null;
@@ -200,7 +201,7 @@ async function importJob(file) {
     }
   }
 }
-jobFile.addEventListener('change', () => void importJob(jobFile.files[0]));
+jobFile.addEventListener('change', () => void importJob(jobFile.files[0], true));
 el('clear-job-file').addEventListener('click', () => {
   const hadImported = importedJob;
   resetJobFile();
