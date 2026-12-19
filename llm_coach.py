@@ -114,7 +114,16 @@ def _post(url, payload, headers=None):
             if len(raw) > 262144:
                 raise CoachUnavailable("Model response was too large.")
             return json.loads(raw)
-    except (HTTPError, URLError, TimeoutError, ValueError, OSError) as exc:
+    except HTTPError as exc:
+        messages = {
+            400: "The model rejected the request parameters (HTTP 400).",
+            401: "The model provider rejected the API key (HTTP 401).",
+            403: "The model provider denied access (HTTP 403).",
+            404: "The configured model or endpoint is unavailable (HTTP 404).",
+            429: "The model provider rate or usage limit was reached (HTTP 429).",
+        }
+        raise CoachUnavailable(messages.get(exc.code, f"The model provider returned HTTP {exc.code}.")) from exc
+    except (URLError, TimeoutError, ValueError, OSError) as exc:
         # Never leak provider errors, access keys, or request data to clients.
         raise CoachUnavailable("The configured model did not respond successfully.") from exc
 
