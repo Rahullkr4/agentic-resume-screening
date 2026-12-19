@@ -30,7 +30,7 @@ The FastAPI/JavaScript edition preserves its explainable keyword-matching engine
 
 ## 📌 Project Overview
 
-ResumeLab gives you a quick way to review how a resume describes your skills. Choose a built-in example or open a resume PDF, paste a job description, and see the matched keywords, missing mentions, and the wording behind each match.
+ResumeLab gives you a quick way to review how a resume describes your skills. Choose a built-in example or open a resume PDF, upload a job description PDF/TXT or paste it, and see the matched keywords, missing mentions, and the wording behind each match.
 
 The dashboard uses **rule-based keyword matching** for the score, so you can trace every result. The FastAPI and custom HTML/CSS/JavaScript application now supports optional LLM-generated advice in a separate Resume Insights panel.
 
@@ -53,7 +53,7 @@ Open the live demo to explore the redesigned landing page, dashboard and resume 
 - **Reports and history:** CSV export, browser Print / Save PDF, and session-only summary history. No raw resume or job description is persisted.
 
 - **PDF upload:** Choose or drag in a text-based resume PDF. Review or edit its extracted text before comparing.
-- **Job description input:** Paste your own requirements or start with an editable sample.
+- **Job description upload:** Choose or drag in a text-based PDF or UTF-8 TXT file (up to 5 MB, 10 PDF pages, and 20,000 extracted characters), review or edit the extracted text, or paste your own requirements. No document is sent to the server.
 - **Skills breakdown:** See matched skills, skills not mentioned, and the exact words found in the resume.
 - **Two ready-to-try examples:** Compare fictional Data Analyst Intern and Data Engineering Intern profiles.
 - **On-device processing:** The raw PDF and job description are compared in your browser. The app does not send or save either.
@@ -82,8 +82,9 @@ flowchart LR
 ### How matching works
 
 1. **Read the resume.** PDF.js extracts selectable text in the browser. You can also choose a built-in example.
-2. **Recognize skills.** The comparison checks both inputs against the same vocabulary. For example, “PowerBI” and “Power BI” count as the same skill.
-3. **Show the evidence.** Keyword coverage is the share of distinct, supported job skills mentioned in the resume. If the job description has no supported keywords, the dashboard shows **N/A** instead of zero.
+2. **Read the job description.** Upload a local PDF or TXT, paste text, or use the sample. Edit the extracted requirements before matching.
+3. **Recognize skills.** The comparison checks both inputs against the same vocabulary. For example, “PowerBI” and “Power BI” count as the same skill.
+4. **Show the evidence.** Keyword coverage is the share of distinct, supported job skills mentioned in the resume. If the job description has no supported keywords, the dashboard shows **N/A** instead of zero.
 
 ## LLM enhancement — Resume Coach
 
@@ -148,6 +149,7 @@ Open **[http://127.0.0.1:8000](http://127.0.0.1:8000)** in your browser. To run 
 ```bash
 python -m pip install -r requirements-test.txt
 python -m unittest discover -s tests -v
+node --test tests/test_job_upload.mjs  # Node.js 20+; job upload parser tests
 ```
 
 ## 📂 Project Structure
@@ -158,6 +160,7 @@ agentic-resume-screening/
 ├── resume_screener.py         # Skill vocabulary, aliases, and sample comparison
 ├── llm_coach.py               # Optional model adapters, validation, limits
 ├── requirements-test.txt      # Test dependencies
+├── tests/test_job_upload.mjs # Local job-document parsing tests
 ├── web/
 │   ├── index.html             # Dashboard layout
 │   └── assets/                # Styles, browser logic, and bundled PDF.js
@@ -185,7 +188,7 @@ agentic-resume-screening/
 
 ## 🔐 Privacy & Limitations
 
-- **PDF requirements:** Up to 5 MB and 10 pages. Image-only scans and password-protected PDFs are not supported. If extraction looks incomplete, check or edit the text preview before comparing.
+- **PDF requirements:** Up to 5 MB and 10 pages for resume and job-description files. Job descriptions also accept UTF-8 TXT, with a 20,000 character limit. Image-only scans and password-protected PDFs are not supported. If extraction looks incomplete, check or edit the text preview before comparing.
 - **Vocabulary limits:** Only supported skills and aliases count. If a description includes nice-to-haves, remove them from the comparison input to focus on required skills.
 - **Interpretation:** The percentage measures keyword coverage. It does not measure proficiency, assign an ATS score, or recommend hiring decisions.
 
