@@ -1,4 +1,4 @@
-"""Portfolio demo; resumes and custom job descriptions stay in the browser."""
+"""Portfolio demo; raw resumes and job descriptions stay in the browser."""
 from pathlib import Path
 from typing import Literal
 
@@ -6,6 +6,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from resume_screener import SAMPLES, SKILLS, compare
+from llm_coach import CoachInput, CoachBusy, CoachUnavailable, coach, status as coach_status
 
 app = FastAPI(title="Agentic Resume Screening | Portfolio Demo", docs_url=None, redoc_url=None)
 WEB = Path(__file__).resolve().parent / "web"
@@ -33,6 +34,21 @@ def compare_sample(sample_id: Literal["analytics", "engineering"]):
     if sample is None:
         raise HTTPException(404, "Sample not found")
     return compare(sample["resume"], sample["job"])
+
+
+@app.get("/api/coach/status")
+def llm_status():
+    return coach_status()
+
+
+@app.post("/api/coach")
+def llm_coaching(evidence: CoachInput):
+    try:
+        return coach(evidence)
+    except CoachBusy as exc:
+        raise HTTPException(429, str(exc)) from exc
+    except CoachUnavailable as exc:
+        raise HTTPException(503, str(exc)) from exc
 
 
 @app.get("/api/skills")
