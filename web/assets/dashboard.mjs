@@ -1,8 +1,10 @@
+import {readJobDocument} from './job-upload.mjs';
 const el = id => document.getElementById(id);
 const sampleSelect = el('sample'), job = el('job'), pdfInput = el('resume-file');
 const extracted = el('extracted'), result = el('result'), announcement = el('announcement');
 let samples = {}, skills = {}, mode = 'sample', generation = 0, loadingPDF = false, parsed = false;
 let task = null;
+let jobImport = null, jobRevision = 0, loadingJob = false, importedJob = false;
 
 function signals(text) {
   const result = new Map();
@@ -19,7 +21,7 @@ function signals(text) {
 
 function ready() {
   const resumeReady = mode === 'sample' ? !!samples[sampleSelect.value] : !loadingPDF && !!extracted.value.trim();
-  el('run').disabled = !resumeReady || !job.value.trim() || !Object.keys(skills).length;
+  el('run').disabled = !resumeReady || loadingJob || !job.value.trim() || !Object.keys(skills).length;
   el('job-count').textContent = job.value.length.toLocaleString() + ' / 20,000';
 }
 
@@ -32,6 +34,7 @@ function invalidate() {
 }
 
 function loadSample() {
+  resetJobFile();
   const item = samples[sampleSelect.value];
   if (item) {el('resume').textContent = item.resume; job.value = item.job; el('job-title').value = item.title;}
   invalidate();
@@ -41,6 +44,7 @@ let customJob = '';
 function setMode(next) {
   if (next === mode) return;
   if (mode === 'pdf') customJob = job.value;
+  resetJobFile();
   mode = next;
   const pdf = mode === 'pdf';
   el('sample-mode').setAttribute('aria-pressed', String(!pdf));
@@ -55,7 +59,11 @@ function setMode(next) {
 el('sample-mode').addEventListener('click', () => setMode('sample'));
 el('pdf-mode').addEventListener('click', () => setMode('pdf'));
 sampleSelect.addEventListener('change', loadSample);
-job.addEventListener('input', invalidate);
+job.addEventListener('input', () => {
+  if (loadingJob) resetJobFile();
+  else if (importedJob) jobFileStatus('Imported text edited. Your changes will be analyzed.');
+  invalidate();
+});
 extracted.addEventListener('input', invalidate);
 
 function fileStatus(message, error = false) {
@@ -146,6 +154,67 @@ el('drop-zone').addEventListener('drop', event => {
   void readPDF(event.dataTransfer.files[0]);
 });
 
+// Job and resume imports have independent cancellation state.
+const jobFile = el('job-file'), jobDrop = el('job-drop-zone');
+function jobFileStatus(message, error = false) {
+  el('job-file-status').classList.toggle('error', error);
+  el('job-file-status').textContent = message;
+}
+function resetJobFile() {
+  ++jobRevision;
+  if (jobImport) jobImport.abort();
+  jobImport = null;
+  loadingJob = importedJob = false;
+  jobFile.value = '';
+  el('clear-job-file').hidden = true;
+  jobFileStatus('Processed on this device.');
+}
+async function importJob(file) {
+  if (!file) return;
+  resetJobFile();
+  const id = jobRevision;
+  const controller = new AbortController();
+  jobImport = controller;
+  loadingJob = true;
+  el('clear-job-file').hidden = false;
+  jobFileStatus('Reading job description on this device…');
+  invalidate();
+  try {
+    const text = await readJobDocument(file, {signal:controller.signal});
+    if (id !== jobRevision) return;
+    job.value = text;
+    importedJob = true;
+    jobFileStatus(file.name + ' · Ready. Review or edit the text below.');
+  } catch (error) {
+    if (id !== jobRevision) return;
+    // Keep any previous pasted text if the replacement fails.
+    const known = /^(Choose|This |The document|No readable|Reading took)/.test(error.message ?? '');
+    jobFileStatus(error.name === 'PasswordException' ? 'Password-protected PDFs are not supported.' :
+      known ? error.message : 'Could not read the job description. Try another file or paste the text.', true);
+    el('clear-job-file').hidden = true;
+  } finally {
+    if (id === jobRevision) {
+      jobImport = null;
+      loadingJob = false;
+      invalidate();
+    }
+  }
+}
+jobFile.addEventListener('change', () => void importJob(jobFile.files[0]));
+el('clear-job-file').addEventListener('click', () => {
+  const hadImported = importedJob;
+  resetJobFile();
+  if (hadImported) job.value = '';
+  invalidate();
+});
+jobDrop.addEventListener('dragover', event => {event.preventDefault(); jobDrop.classList.add('drag');});
+jobDrop.addEventListener('dragleave', () => jobDrop.classList.remove('drag'));
+jobDrop.addEventListener('drop', event => {
+  event.preventDefault();
+  jobDrop.classList.remove('drag');
+  void importJob(event.dataTransfer.files[0]);
+});
+
 function list(id, entries, fallback) {
   el(id).replaceChildren(...(entries.length ? entries : [fallback]).map(value => {
     const li = document.createElement('li');
@@ -157,7 +226,7 @@ function list(id, entries, fallback) {
 
 el('workspace-form').addEventListener('submit', event => {
   event.preventDefault();
-  if (el('run').disabled || (mode === 'pdf' && loadingPDF)) return;
+  if (el('run').disabled || loadingJob || (mode === 'pdf' && loadingPDF)) return;
   const resume = mode === 'sample' ? samples[sampleSelect.value].resume : extracted.value;
   const mentions = signals(resume), requirements = [...signals(job.value).keys()];
   const hits = requirements.filter(name => mentions.has(name)), misses = requirements.filter(name => !mentions.has(name));
@@ -195,7 +264,7 @@ Promise.all([fetchJSON('/api/samples'), fetchJSON('/api/skills')]).then(([exampl
   announcement.textContent = el('resume').textContent;
 });
 
-window.addEventListener('pagehide', clearFile);
+window.addEventListener('pagehide', () => {resetJobFile(); clearFile();});
 
 /* Dashboard navigation and charts. The original signals() and PDF reader remain the engine. */
 const pages = {overview:'Dashboard Overview',screen:'Resume Screening',gaps:'Skill Gap Analysis',insights:'Resume Insights',history:'Analysis History',reports:'Reports',help:'How It Works',settings:'Settings'};
