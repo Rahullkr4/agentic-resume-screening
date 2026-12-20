@@ -128,6 +128,83 @@ def _post(url, payload, headers=None):
         raise CoachUnavailable("The configured model did not respond successfully.") from exc
 
 
+def _groq_status_message(exc):
+    """Map provider failures to fixed messages; never expose their raw body."""
+    messages = {
+        400: "The model rejected the request parameters (HTTP 400).",
+        401: "The model provider rejected the API key (HTTP 401).",
+        403: "The model provider denied access (HTTP 403).",
+        404: "The configured model or endpoint is unavailable (HTTP 404).",
+        429: "The model provider rate or usage limit was reached (HTTP 429).",
+    }
+    message = messages.get(exc.status_code, "The model provider could not complete the request.")
+    if exc.status_code != 403:
+        return message
+    raw = exc.response.content
+    if len(raw) > 8192:
+        return message
+    try:
+        body = json.loads(raw)
+    except (ValueError, TypeError):
+        return "The model provider denied access (HTTP 403; non-JSON response)."
+    error = body.get("error") if isinstance(body, dict) else None
+    code = error.get("code") if isinstance(error, dict) else None
+    if code == "model_permission_blocked_org":
+        return "Groq blocked this model in the organization settings (HTTP 403)."
+    if code == "model_permission_blocked_project":
+        return "Groq blocked this model in the project settings (HTTP 403)."
+    return message
+
+
+def _generate_groq(model, prompt):
+    # Import only when configured so other providers do not depend on this SDK.
+    import groq
+    import httpx
+
+    payload = {
+        "model": model,
+        "messages": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt}],
+        "temperature": 0.2,
+        "max_completion_tokens": 1200,
+        "response_format": {"type": "json_object"},
+        "stream": False,
+    }
+    if model.startswith("openai/gpt-oss-"):
+        payload["reasoning_effort"] = "low"
+    try:
+        with groq.Groq(
+            api_key=os.environ["GROQ_API_KEY"],
+            base_url="https://api.groq.com",
+            timeout=60.0,
+            max_retries=0,
+        ) as client:
+            # Stream the HTTP body to bound successful responses, not model tokens.
+            with client.chat.completions.with_streaming_response.create(**payload) as response:
+                raw = bytearray()
+                for chunk in response.iter_bytes(chunk_size=65536):
+                    raw.extend(chunk)
+                    if len(raw) > 262144:
+                        raise CoachUnavailable("Model response was too large.")
+                result = json.loads(raw)
+        choice = result["choices"][0]
+        if choice.get("finish_reason") == "length":
+            raise CoachUnavailable("The model response was incomplete. Please try again later.")
+        content = choice["message"]["content"]
+        if not isinstance(content, str) or not content.strip():
+            raise CoachUnavailable("The model returned an invalid coaching response.")
+        return content
+    except (groq.APITimeoutError, httpx.TimeoutException):
+        raise CoachUnavailable("The model provider did not respond before the timeout.") from None
+    except (groq.APIConnectionError, httpx.RequestError):
+        raise CoachUnavailable("The server could not connect to the model provider.") from None
+    except groq.APIStatusError as exc:
+        raise CoachUnavailable(_groq_status_message(exc)) from None
+    except groq.APIError:
+        raise CoachUnavailable("The configured model did not respond successfully.") from None
+    except (KeyError, IndexError, TypeError, ValueError, AttributeError):
+        raise CoachUnavailable("The model returned an invalid coaching response.") from None
+
+
 def _generate(provider, model, evidence):
     prompt = json.dumps({"matched_skills": evidence.matched, "not_mentioned_skills": evidence.not_mentioned})
     if provider == "ollama":
@@ -140,20 +217,7 @@ def _generate(provider, model, evidence):
         })
         return response["message"]["content"]
     if provider == "groq":
-        response = _post(
-            "https://api.groq.com/openai/v1/chat/completions",
-            {
-                "model": model,
-                "messages": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt}],
-                "temperature": 0.2,
-                "max_completion_tokens": 1200,
-                "response_format": {"type": "json_object"},
-                **({"reasoning_effort": "low"} if model.startswith("openai/gpt-oss-") else {}),
-                "stream": False,
-            },
-            {"Authorization": "Bearer " + os.environ["GROQ_API_KEY"]},
-        )
-        return response["choices"][0]["message"]["content"]
+        return _generate_groq(model, prompt)
     response = _post(
         f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
         {"systemInstruction": {"parts": [{"text": SYSTEM}]},
