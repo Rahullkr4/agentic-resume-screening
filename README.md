@@ -86,6 +86,28 @@ flowchart LR
 3. **Recognize skills.** The comparison checks both inputs against the same vocabulary. For example, “PowerBI” and “Power BI” count as the same skill.
 4. **Show the evidence.** Keyword coverage is the share of distinct, supported job skills mentioned in the resume. If the job description has no supported keywords, the dashboard shows **N/A** instead of zero.
 
+### Matching examples: what works and what is missed
+
+The browser-based comparison is deterministic: it recognizes explicit skills and configured aliases, rather than inferring the meaning of every phrase. The following examples illustrate the behavior of the [current skill vocabulary and matcher](resume_screener.py).
+
+| Resume wording | Job description wording | Current outcome | Why |
+| --- | --- | --- | --- |
+| "PySpark" | "Apache Spark" | ✅ Match: Spark | Both aliases resolve to the same canonical skill; the resume evidence is `PySpark`. |
+| "Apache Spark" | "distributed data processing" | ❌ Semantic relationship missed | The matcher recognizes Apache Spark, but the broader job requirement is not in the vocabulary. |
+
+For the second pair alone, the keyword-coverage score is **N/A**, not 0%, because no supported job skill was recognized. In a longer job description, an unsupported requirement can be omitted from the coverage denominator. Also, the standalone word `Spark` is not currently an alias. These examples highlight why keyword coverage should not be treated as a complete measure of resume relevance.
+
+### Roadmap: explainable hybrid matching
+
+A planned improvement is to combine the existing keyword/alias engine with semantic NLP, without replacing the deterministic vocabulary:
+
+1. **Exact match first:** retain high-precision canonical skills and aliases, along with the original text evidence.
+2. **Semantic fallback:** use sentence embeddings for unresolved requirements to identify potentially relevant resume passages. A phrase such as "distributed data processing" may relate to Apache Spark, but it is a broader capability and should not automatically be treated as proof of specific tool experience.
+3. **Traceable results:** label each result as a **keyword/alias match**, **possible semantic match**, or **unmatched/unsupported requirement** and show the resume evidence and job requirement side by side.
+4. **Validation:** evaluate both true matches and confusing near-matches, tune similarity thresholds, and expose uncertain matches for review instead of silently inflating coverage.
+
+The separate semantic NLP edition described above is a starting point for this work. Hybrid scoring and match-source labels are planned improvements, not features of the current deployed browser version.
+
 ## LLM enhancement — Resume Coach
 
 The original rule-based score and the separate semantic NLP edition remain unchanged. The new coach uses a configurable generative model to turn canonical skill evidence into a concise summary, actionable suggestions, and interview questions. It does not invent experience, assess eligibility for hiring, or produce a second score.
