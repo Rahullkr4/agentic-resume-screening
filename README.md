@@ -6,6 +6,9 @@ From the repository root, run `docker compose up --build --wait`. Open http://lo
 
 ## ResumeLab mobile
 
+[Open ResumeLab Mobile](https://agentic-resume-screening-pqr7.onrender.com/mobile/) in a browser to use the same React Native screen. After the first successful load, the app shell is cached for offline matching. AI coaching requires internet. To rebuild the web client run `npm ci` and `npm run build:web` in `mobile/` and commit `web/mobile/app.js`.
+
+
 The [Expo app](mobile/App.tsx) supports Android and iOS. With Node 24 installed, run:
 
 ```sh

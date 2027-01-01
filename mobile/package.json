@@ -9,16 +9,21 @@
     "ios": "expo start --ios",
     "check": "tsc --noEmit",
     "test": "node --experimental-strip-types --test match.test.mjs",
-    "bundle": "expo export --platform all --max-workers 2"
+    "bundle": "expo export --platform all --max-workers 2",
+    "build:web": "esbuild web.tsx --bundle --minify --alias:react-native=react-native-web --resolve-extensions=.web.tsx,.web.ts,.web.js,.tsx,.ts,.js,.json --legal-comments=inline --outfile=../web/mobile/app.js"
   },
   "dependencies": {
     "expo": "~58.1.5",
     "react": "19.3.0",
+    "react-dom": "^19.3.0",
     "react-native": "0.88.2",
-    "react-native-safe-area-context": "~5.11.1"
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-web": "^0.21.4"
   },
   "devDependencies": {
     "@types/react": "~19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "esbuild": "^0.28.2",
     "typescript": "~6.0.3"
   }
 }

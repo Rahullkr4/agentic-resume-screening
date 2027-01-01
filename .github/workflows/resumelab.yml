@@ -49,6 +49,8 @@ jobs:
           npm ci
           npm run check
           npm test
+          npm run build:web
+          git diff --exit-code -- ../web/mobile/app.js
           npm run bundle
       - name: Deliver tested Expo bundles on main
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'

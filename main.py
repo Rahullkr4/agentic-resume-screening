@@ -66,3 +66,6 @@ def pdf_module(module: Literal["pdf.min.mjs", "pdf.worker.min.mjs"]):
 
 
 app.mount("/assets", StaticFiles(directory=WEB / "assets"), name="assets")
+
+
+app.mount("/mobile", StaticFiles(directory=WEB / "mobile", html=True), name="mobile")
