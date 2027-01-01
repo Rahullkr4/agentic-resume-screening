@@ -1,6 +1,19 @@
 import {mountAnalysis} from './analysis.mjs?v=1';
 import {readJobDocument} from './job-upload.mjs?v=docx-groq-2';
 const el = id => document.getElementById(id);
+document.querySelectorAll('.menu').forEach(menu => {
+  const setMenu = open => menu.setAttribute('aria-expanded', String(open));
+  menu.addEventListener('click', () => setMenu(menu.getAttribute('aria-expanded') !== 'true'));
+  document.addEventListener('click', event => {
+    if (!menu.contains(event.target)) setMenu(false);
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') {
+      setMenu(false);
+      menu.focus();
+    }
+  });
+});
 const sampleSelect = el('sample'), job = el('job'), pdfInput = el('resume-file');
 const extracted = el('extracted'), result = el('result'), announcement = el('announcement');
 let samples = {}, skills = {}, mode = 'sample', generation = 0, loadingPDF = false, parsed = false;
@@ -350,7 +363,7 @@ function bars(target,requirements,hits){
  });
  if(!groups.size){container.append(node('p','No supported requirements.'));return;}
  for(const [key,[total,matched]] of groups){
-  const row=node('div',undefined,'bar-row'), label=node('div',undefined,'bar-label');
+  const row=node('div',undefined,matched === total ? 'bar-row complete' : 'bar-row partial'), label=node('div',undefined,'bar-label');
   label.append(node('span',key),node('strong',matched+' / '+total));
   const progress=node('progress'); progress.max=total;progress.value=matched;
   progress.setAttribute('aria-label',key+' coverage: '+matched+' of '+total);
@@ -364,8 +377,11 @@ function renderPreview(){
  const pct=requirements.length?Math.round(hits.length*100/requirements.length):null;
  el('preview-pct').textContent=pct===null?'N/A':pct+'%';
  document.querySelectorAll('.preview-ring').forEach(n=>n.style.setProperty('--coverage',(pct??0)+'%'));
- el('preview-summary').textContent=hits.length+' of '+requirements.length+' supported job skills mentioned in a fictional resume.';
+ el('preview-summary').textContent=hits.length+' of '+requirements.length+' skills matched';
  bars('preview-bars',requirements,hits);
+ el('preview-skills').replaceChildren(...requirements.map(name =>
+   hits.includes(name) ? node('li','✓ ' + name) : node('li','Missing · ' + name,'missing')
+ ));
 }
 function clearCurrent(){
  current=null;
@@ -389,9 +405,6 @@ function showAnalytics(data){
  renderAnalysis(current, activePage);
  el('analysis-label').textContent=(data.demo?'Fictional demo · ':'')+data.title;
  el('gauge-value').textContent=data.pct===null?'N/A':data.pct+'%';
- el('donut').style.setProperty('--coverage',(data.pct??0)+'%');
- el('donut').setAttribute('aria-label',data.hits.length+' matched, '+data.misses.length+' not mentioned');
- el('donut').style.visibility=data.pct===null?'hidden':'visible';
  bars('category-bars',data.requirements,data.hits);
  history.unshift({title:data.demo?'Fictional demo':'Resume analysis',date:new Date().toLocaleString(),hits:data.hits.length,misses:data.misses.length,pct:data.pct});
  if(history.length>20)history.pop();
@@ -411,3 +424,4 @@ el('csv').addEventListener('click',()=>{
  const url=URL.createObjectURL(blob),a=node('a');a.href=url;a.download='resumelab-analysis.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 });
 el('print').addEventListener('click',()=>{if(current){navigate('overview');window.print();}});
+
