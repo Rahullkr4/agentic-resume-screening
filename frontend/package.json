@@ -1,0 +1,11 @@
+{
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "name": "resumelab-ui",
+  "scripts": {
+    "build": "esbuild analysis.jsx --bundle --minify --format=esm --legal-comments=inline --outfile=../web/assets/analysis.mjs"
+  }
+}

@@ -19,6 +19,7 @@ SKILLS = {
     "Statistics": ("statistics", "statistical analysis"),
     "Machine Learning": ("machine learning", "scikit-learn", "sklearn"),
     "JavaScript": ("javascript",), "TypeScript": ("typescript",), "Java": ("java",),
+    "React": ("react.js", "reactjs", "react"),
     "FastAPI": ("fastapi",), "REST APIs": ("rest api", "rest apis", "restful api"),
     "Excel PivotTables": ("pivot tables", "pivottables", "pivot table", "pivottable"),
 }

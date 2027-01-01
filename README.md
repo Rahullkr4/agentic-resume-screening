@@ -1,5 +1,13 @@
 # 📄 ResumeLab — AI-Powered Resume Screening System
 
+## React dashboard and FastAPI
+
+The browser edition uses React for Skill Gap Analysis, Resume Insights and the AI Resume Coach. The existing JavaScript workspace parses documents and calculates keyword coverage locally. React checks `GET /api/coach/status` and sends only the matched and missing skill names to `POST /api/coach` when you choose Generate. The coach is optional.
+
+Run `pip install -r requirements.txt` and `uvicorn main:app`, then open http://localhost:8000. Try the demo and open Skill Gap Analysis to filter the results.
+
+The compiled module is included for Python-only hosting. After editing `frontend/analysis.jsx`, run `cd frontend && npm ci && npm run build` and commit the updated `web/assets/analysis.mjs` with the source.
+
 ## Semantic NLP edition (Streamlit)
 
 The repository now includes a Python NLP application in `semantic_app.py` using PDF extraction (pypdf), Sentence Transformers (all-MiniLM-L6-v2), cosine similarity, skill-gap extraction and an interactive Streamlit dashboard.
@@ -17,7 +25,7 @@ The model downloads on first use. The semantic edition processes input on the Py
 
 ## Browser-based edition — enhanced with optional LLM coaching
 
-The FastAPI/JavaScript edition preserves its explainable keyword-matching engine and adds an optional LLM-powered Resume Coach. The coach is separate from scoring; it generates guidance only when a model is configured.
+The FastAPI and React browser edition preserves its explainable keyword-matching engine and adds an optional LLM-powered Resume Coach. The coach is separate from scoring; it generates guidance only when a model is configured.
 
 
 ![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?style=for-the-badge&logo=python&logoColor=white)
