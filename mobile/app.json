@@ -1,0 +1,10 @@
+{
+  "expo": {
+    "name": "ResumeLab",
+    "slug": "resumelab-mobile",
+    "version": "1.0.0",
+    "platforms": ["ios", "android"],
+    "userInterfaceStyle": "light",
+    "ios": { "supportsTablet": true }
+  }
+}

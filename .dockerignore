@@ -1,0 +1,7 @@
+**
+!requirements.txt
+!main.py
+!llm_coach.py
+!resume_screener.py
+!web/
+!web/**

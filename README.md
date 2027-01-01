@@ -1,5 +1,35 @@
 # 📄 ResumeLab — AI-Powered Resume Screening System
 
+## Run with Docker Compose
+
+From the repository root, run `docker compose up --build --wait`. Open http://localhost:8000 and try the demo. Check `curl http://localhost:8000/healthz` and stop with `docker compose down`. Set RESUMELAB_PORT if 8000 is busy. The image serves FastAPI and the committed React bundle, runs as a non-root user, and excludes local secrets from its build context. Compose uses a read-only filesystem. Coaching is optional. To enable it, set LLM_PROVIDER=groq, LLM_MODEL and GROQ_API_KEY in the server environment only.
+
+## ResumeLab mobile
+
+The [Expo app](mobile/App.tsx) supports Android and iOS. With Node 24 installed, run:
+
+```sh
+cd mobile
+npm ci
+npm start
+```
+
+Open with an Expo Go version compatible with SDK 58, or use a compatible development build. Choose **Try an example**, then **Compare skills**. Expected result: 75%, with React missing. Edit the resume to include React and compare again for 100%.
+
+The app accepts pasted text. PDF and DOCX imports remain on the web. Once loaded, matching works offline using a bundled vocabulary. A development session may need Metro to start. Text is held in memory until cleared or the app closes. Only **Get feedback online** sends matched and missing skill names to the hosted FastAPI service. No provider keys belong in the app.
+
+For development, use `npm run check`, `npm test` and `npm run bundle` in mobile. The export produces JavaScript/bytecode bundles for compatible native runtimes. Signed APK/IPA distribution requires separate native builds and signing.
+
+## Continuous integration and delivery
+
+[GitHub Actions](.github/workflows/resumelab.yml) runs backend and upload tests, checks the React build, starts Compose, tests HTTP endpoints and exports both Expo platforms. On main, a successful build delivers a downloadable bundle artifact and checks the live service. Render manages the existing web deployment independently through its GitHub integration. The health check verifies availability only. No store submission or production credentials are needed.
+
+To update the offline dictionary after changing SKILLS, run this from the root:
+
+```sh
+python -c "import json, resume_screener as r; print(json.dumps(r.SKILLS, indent=2))" > mobile/skills.json
+```
+
 ## React dashboard and FastAPI
 
 The browser edition uses React for Skill Gap Analysis, Resume Insights and the AI Resume Coach. The existing JavaScript workspace parses documents and calculates keyword coverage locally. React checks `GET /api/coach/status` and sends only the matched and missing skill names to `POST /api/coach` when you choose Generate. The coach is optional.
